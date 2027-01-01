@@ -31,7 +31,10 @@ progress::-webkit-progress-bar{background:#fff5}progress::-webkit-progress-value
 
 #abajo{position:fixed;z-index:3;left:0;right:0;bottom:0;padding:0 0 max(12px,env(safe-area-inset-bottom));pointer-events:none}
 #abajo>*{pointer-events:auto}
-#idea{margin:0 14px 8px;color:#fff;font-weight:500;text-shadow:0 1px 8px #000b,0 0 2px #0009;pointer-events:none!important}
+#encima{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:0 14px 8px;pointer-events:none}#b-todas{flex:none;font-size:14px;padding:0 12px;pointer-events:auto}
+body.todas #paletas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));max-height:min(46vh,420px);overflow-y:auto;touch-action:pan-y;padding:12px 14px;background:#0006;scrollbar-width:thin}
+body.todas #paletas button{width:auto;min-width:0}body.todas #cuartos{margin-bottom:6px}
+#idea{margin:0;color:#fff;font-weight:500;text-shadow:0 1px 8px #000b,0 0 2px #0009;pointer-events:none!important}
 .fila{display:flex;gap:6px;overflow-x:auto;padding:3px 14px;scrollbar-width:none;touch-action:pan-x;scroll-padding:14px}
 .fila::-webkit-scrollbar{display:none}
 .fila button{flex:none}
@@ -100,7 +103,7 @@ body.maqueta #plano,body.maqueta #palanca{display:none}
   .panel{max-height:calc(100% - 250px)}
 }
 @media(max-height:520px){
-  #idea{display:none}
+  #idea{visibility:hidden}#encima{margin-bottom:4px}
   #palanca{bottom:132px;width:96px;height:96px}
   #paletas button{height:44px;padding:5px 8px;gap:4px;font-size:12px}#paletas span{height:14px}
   .panel{max-height:calc(100% - 84px);z-index:7}

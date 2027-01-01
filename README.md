@@ -3,7 +3,7 @@
 Recorrido navegable de la planta baja remodelada: patio, sala, rincón de los perros, cocina y comedor, medio baño y cuarto exterior. Funciona en el navegador, en computadora y celular.
 
 - **Caminar:** flechas o W A S D, clic en el piso, o la palanca en el celular.
-- **Paletas:** 10 propuestas de color que cambian al momento, más "Tu paleta" para elegir tus propios colores.
+- **Paletas:** 20 propuestas de color que cambian al momento, más "Tu paleta" para elegir tus propios colores.
 - **Plantas:** prueba 14 plantas y flores en las jardineras, macetas de pared y colgantes del patio, con color de flor y mezclas listas. Avisa cuáles son tóxicas para perros.
 - **Comparar:** dos paletas a la vez con una línea que se arrastra.
 - **Maqueta:** la casa vista desde arriba.
@@ -23,7 +23,7 @@ y abre http://localhost:8000. No necesita instalación ni compilación.
 | Archivo | Qué es |
 | --- | --- |
 | `index.html`, `estilo.css`, `app.js` | La página y el recorrido |
-| `paletas.js` | Los colores de las 10 paletas. Para agregar otra, copia una línea |
+| `paletas.js` | Los colores de las 20 paletas. Para agregar otra, copia una línea |
 | `jardin.js` | El selector de plantas: lugares, especies y mezclas |
 | `plantas.json`, `plantas.bin`, `p/` | Modelos de las plantas y sus miniaturas |
 | `casa.glb` | El modelo 3D |

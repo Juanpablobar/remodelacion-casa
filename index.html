@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=3">
 </head>
 <body>
 <canvas id="vista" tabindex="0" aria-label="Recorrido 3D. Usa las flechas o W A S D para caminar y arrastra para mirar."></canvas>
@@ -67,12 +67,12 @@
 </section>
 
 <footer id="abajo">
-  <p id="idea" aria-live="polite"></p>
+  <div id="encima"><p id="idea" aria-live="polite"></p><button type="button" id="b-todas" aria-expanded="false" aria-controls="paletas"></button></div>
   <div id="cuartos" class="fila"></div>
   <div id="paletas" class="fila" role="group" aria-label="Paletas de color"></div>
 </footer>
 
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

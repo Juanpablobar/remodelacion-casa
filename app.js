@@ -2,8 +2,8 @@
 // en los mapas luz-I.jpg / luz-P.jpg para muros y muebles grandes, y por vértice para lo demás.
 // Los colores se aplican aquí, por eso se puede cambiar de paleta al momento.
 import * as T from 'three';
-import { PALETAS, EDITABLES } from './paletas.js';
-import { crearJardin } from './jardin.js';
+import { PALETAS, EDITABLES } from './paletas.js?v=3';
+import { crearJardin } from './jardin.js?v=3';
 
 const $ = id => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -34,8 +34,9 @@ let cielo; const fondo = new T.Color();
 
 // ---------- carga
 const PESO = 13.5e6; let bajado = 0;
+const VERSION = new URL(import.meta.url).search; // evita mezclar archivos viejos guardados por el navegador
 async function bajar(u) {
-  const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status);
+  const r = await fetch(u + VERSION); if (!r.ok) throw Error(u + ' ' + r.status);
   const l = r.body.getReader(), p = []; let n = 0;
   for (;;) { const { done, value } = await l.read(); if (done) break; p.push(value); n += value.length; bajado += value.length;
     $('barra').value = Math.min(97, bajado / PESO * 100); $('carga-texto').textContent = `Cargando la casa… ${(bajado / 1e6).toFixed(1)} MB`; }
@@ -182,12 +183,17 @@ function elegir(i, centrar = true) {
   if (i === TUYA && !hayPropia) { hayPropia = true; lista[TUYA].c = [...lista[comparando && lado === 'B' ? paletaB : paletaA].c]; $('paletas').children[TUYA].firstChild.innerHTML = muestra(lista[TUYA].c); llenar(); } // parte de la que estás viendo
   if (comparando && lado === 'B') paletaB = i; else paletaA = i;
   $('editor').hidden = i !== TUYA; if (i === TUYA) $('ayuda').hidden = true;
-  pintada = null; colaReflejos = [0, 1, 2, 3, 4]; sucio = true; pintarInterfaz(); guardar('casa-elegida', paletaA);
+  pintada = null; colaReflejos = [0, 1, 2, 3, 4]; sucio = true; pintarInterfaz(); guardar('casa-elegida', lista[paletaA].id);
   if (centrar) $('paletas').children[i].scrollIntoView({ inline: 'center', block: 'nearest', behavior: quieto ? 'auto' : 'smooth' });
 }
 const muestra = c => [0, 4, 12, 8, 2, 5].map(i => `<i style="background:${/^#[0-9a-f]{6}$/i.test(c[i]) ? c[i] : '#ccc'}"></i>`).join('');
 $('paletas').innerHTML = lista.map((p, i) => `<button data-i="${i}"><span>${muestra(p.c)}</span>${p.nombre}</button>`).join('');
 $('paletas').onclick = e => { const b = e.target.closest('button'); if (b) elegir(+b.dataset.i); };
+$('b-todas').onclick = () => {
+  const v = document.body.classList.toggle('todas'); $('b-todas').textContent = v ? 'Ver menos' : `Ver las ${PALETAS.length} paletas`; $('b-todas').setAttribute('aria-expanded', v);
+  $('paletas').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+};
+$('b-todas').textContent = `Ver las ${PALETAS.length} paletas`;
 // editor de "Tu paleta"
 $('campos').innerHTML = EDITABLES.map(([n], i) => `<label><input type="color" id="color-${i}">${n}</label>`).join('');
 const llenar = () => EDITABLES.forEach(([, r], i) => { $('color-' + i).value = lista[TUYA].c[r[0]].toLowerCase(); }); llenar();
@@ -366,7 +372,7 @@ function cuadro(t) {
 // ---------- arranque
 try {
   plano = await cargar(); GY = plano.grid.length; GX = plano.grid[0].length; G = Uint8Array.from(plano.grid.join(''), Number);
-  medir(); pmrem = new T.PMREMGenerator(R); const g = leer('casa-elegida'); paletaA = Number.isInteger(g) && lista[g] ? g : 0; if (paletaA === 1) paletaB = 0;
+  medir(); pmrem = new T.PMREMGenerator(R); const g = leer('casa-elegida'); paletaA = Math.max(0, g === 10 ? TUYA : Number.isInteger(g) ? (lista[g] ? g : 0) : lista.findIndex(p => p.id === g)); // antes se guardaba el número if (paletaA === 1) paletaB = 0;
   const h = window.claude?.hot, inicio = d => { if (d?.yo) { Object.assign(yo, d.yo); if (lista[d.p]) paletaA = d.p; } };
   if (h?.ready) await h.ready(inicio); h?.snapshot?.(() => ({ yo: { ...yo }, p: paletaA }));
   if (!libre(yo.x, yo.y)) ir(1);
