@@ -29,8 +29,7 @@ def suave(b): # promedia la luz entre vecinos con la misma orientación: sin man
     return np.maximum(b,.03)
 # ideas intercambiables (capas.py): cada una se calcula en su carpeta web3_i, con VAR=i
 nC=0;RC=[];bC=[];OC={}
-for v in range(1,6):
-    d=f'../web3_{v}/'
+for d in[f'../web{g}_{v}/' for g in(3,4) for v in range(1,6)]: # web3: muebles y pared; web4: luz del patio (CAPAS=l)
     if not os.path.exists(d+'bC.npy'):continue
     R3,M3,A3,_,_=pickle.load(open(d+'prep.pkl','rb'));R3=[r for r in R3 if r.get('capa')];assert all(r['at']==-1 for r in R3);b_=np.load(d+'bC.npy');assert len(b_)==sum(len(r['p']) for r in R3)
     us={r['mat'] for r in R3};META.update({k:x for k,x in M3.items() if k in us and k not in META});AS.update({k:x for k,x in A3.items() if k in us and k not in AS});RC+=R3;bC.append(b_);OC.update(pickle.load(open(d+'ocupa.pkl','rb')))
@@ -166,6 +165,12 @@ for w in('I','P'):
         for e in(1,2):
             x[Y-2:Y+h_+2,X-e]=x[Y-2:Y+h_+2,X];x[Y-2:Y+h_+2,X+w_-1+e]=x[Y-2:Y+h_+2,X+w_-1]
     print(w,'cover',m.mean(),'clip',(x[m]>MX[w]).mean());Image.fromarray(enc(x,MX[w],WP if w=='P' else WB)[::-1]).save(S+f'luz-{w}.jpg',quality=90,subsampling=0)
+MN=3.
+for v in range(1,6): # luz de noche del patio, una por idea
+    if not os.path.exists(f'../web4_{v}/bN.npy'):continue
+    b=np.load(f'../web4_{v}/bN.npy');m=b[...,3]>.5;x=dil(b[...,:3].astype('f'),m,6);import pyoidn as o
+    dv=o.Device();dv.commit();f=o.Filter(dv,'RTLightmap');x=np.ascontiguousarray(x,'f');y=np.zeros_like(x);f.set_image('color',x,o.OIDN_FORMAT_FLOAT3,x.shape[1],x.shape[0]);f.set_image('output',y,o.OIDN_FORMAT_FLOAT3,x.shape[1],x.shape[0]);f.commit();f.execute()
+    print('noche',v,x[m].mean(),y[m].mean(),(x[m]>MN).mean());Image.fromarray(enc(y if y.mean()>.3*x.mean() else x,MN,np.ones(3))[::-1]).save(S+f'luz-N{v}.jpg',quality=88,subsampling=0)
 bV=np.load('bV.npy');bV=np.concatenate([bV,suave(np.load('../web2/bF.npy'))]) if nF else bV;bV=np.concatenate([bV,bC]) if nC else bV;assert len(bV)==sum(len(r['p']) for r in R if r['at']==-1);bV=np.nan_to_num(bV);# alambres del escurridor: sus puntas quedan dentro del aro sin luz; toman la del vértice iluminado más cercano
 from scipy.spatial import cKDTree as _K
 _P=np.concatenate([r['p'] for r in R if r['at']==-1]);_i=np.nonzero(((_P>[3.255,13.82,.90])&(_P<[3.725,14.17,1.16])).all(1))[0];_l=bV[_i].max(1)>.05
@@ -223,6 +228,6 @@ def ancho(o):
             if dx*dx+dy*dy<=10:D|=np.roll(np.roll(o,dy,0),dx,1)
     return D
 pies={k:[[int(i) for i in np.nonzero((ancho(v)&w).ravel())[0]],[int(i) for i in np.nonzero((v&~o).ravel())[0]]] for k,v in OC.items()}
-json.dump(dict(cell=.05,grid=g,caps=caps,max=MX,capas=pies),open(S+'plano.json','w'),separators=(',',':'))
+json.dump(dict(cell=.05,grid=g,caps=caps,max=dict(MX,N=MN),capas=pies,focos=json.load(open('focos.json'))),open(S+'plano.json','w'),separators=(',',':'))
 ns={};i=src.index('BASEC=');exec(src[i:src.index('if PAL:',i)],ns);json.dump(ns['PALS'],open('pals.json','w'));print(BASEC);print(ns['PALS'])
 os.system('du -sh site site/t; ls -la site')

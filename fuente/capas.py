@@ -83,9 +83,59 @@ def s4(): # jardín vertical
     for i,(y,z,k) in enumerate(L_):
         lathe([(0,0),(.060,0),(.082,.13),(.074,.13),(.069,.11),(0,.11)],(POTT,POTW,PGR)[i%3],(.125,y,z),n=32);lathe([(0,.108),(.069,.108)],SOIL,(.125,y,z),n=20);cyl((.03,y,z+.10),(.05,y,z+.10),.012,BLACK,n=10)
         asset('nature/fern_02',(.135,y,z+.105),40*i,.42,['02_b'],center=True) if k=='f' else cala(.135,y,z+.10,.62,'_b',50*i)
+# ---- luz del patio. Todo para exterior; las lámparas solo cuentan en el cálculo de noche (bake.py N)
+def l1(): # guirnaldas de focos
+    BLB=emis('sb','#FFC47E',9)
+    for (x0,y0,z0_),(x1,y1,z1_) in(((0.02,.3,2.35),(3.3,4.18,2.45)),((W-.05,.3,2.35),(.3,4.88,2.5)),((.02,2.3,2.4),(3.78,2.5,2.4))):
+        pts=[(x0+(x1-x0)*s,y0+(y1-y0)*s,z0_+(z1_-z0_)*s-.38*4*s*(1-s)*.55) for s in[i/12 for i in range(13)]];tube(pts,.004,BLK)
+        for p in pts[1:-1]:lathe([(0,-.075),(.018,-.065),(.026,-.045),(.02,-.02),(.01,0)],BLB,p,n=14);light('POINT',(p[0],p[1],p[2]-.05),2.2,'#FFC47E',.03)
+    for x,y in((0.02,.3),(W-.05,.3),(.02,2.3),(3.78,2.5)):cyl((x,y,1.7),(x,y,2.42),.012,BLACK)
+def l2(): # luz escondida: tiras LED
+    T_=emis('tira','#FFD09A',6)
+    def t(a,l,p,rot,sx,sy):box(*a,T_,.002);light('AREA',l,p,'#FFC98C',sx,rot,sy=sy)
+    t((3.052,.30,.312,3.066,2.96,.324),(3.045,1.63,.30),9,(0,-35,0),.03,2.6)        # bajo la orilla de la jardinera
+    t((.026,2.12,.300,.040,4.18,.312),(.045,3.15,.31),7,(0,160,0),.03,2.0)          # detrás de la madera, hacia arriba
+    t((.026,2.12,1.475,.040,4.18,1.487),(.045,3.15,1.49),6,(0,170,0),.03,2.0)
+    t((1.76,4.970,-.040,2.84,4.982,-.030),(2.3,4.965,-.045),3,(30,0,0),1.05,.03)     # bajo el escalón
+    t((.08,5.455,2.575,1.95,5.467,2.587),(1.0,5.40,2.56),9,(0,0,0),1.8,.03)          # baña la fachada
+def farol(x,y,z,s=1,cuelga=False):
+    FL=emis('vela','#FFB45E',7);w,h=.075*s,.24*s
+    box(x-w,y-w,z,x+w,y+w,z+.012*s,BLACK,.002);box(x-w,y-w,z+h,x+w,y+w,z+h+.012*s,BLACK,.002)
+    for a in(-1,1):
+        for b in(-1,1):box(x+a*w-.006*s,y+b*w-.006*s,z,x+a*w+.006*s,y+b*w+.006*s,z+h,BLACK,.001)
+    lathe([(w*1.25,0),(.03*s,.06*s),(.022*s,.075*s),(0,.078*s)],BLACK,(x,y,z+h+.012*s),n=4).rotation_euler=(0,0,math.pi/4)
+    tube([(x+.032*s*math.cos(a),y,z+h+.10*s+.032*s*math.sin(a)) for a in[k*math.pi/8 for k in range(16)]],.003,BLACK,True)
+    lathe([(0,0),(.034*s,0),(.034*s,.11*s),(0,.112*s)],mat('cera','#F4E6CC',.6),(x,y,z+.012*s),n=24);lathe([(0,0),(.008*s,.008*s),(.006*s,.022*s),(0,.036*s)],FL,(x,y,z+.125*s),n=12)
+    light('POINT',(x,y,z+.17*s),5*s,'#FFB45E',.03)
+def l3(): # faroles
+    for x,y,s in((3.13,.62,1.0),(3.13,1.55,.8),(3.13,2.72,1.15)):farol(x,y,.366,s)
+    farol(2.98,4.06,-.15,1.5);farol(.24,4.66,-.15,1.35)
+    for y in(1.72,4.46):
+        cyl((0,y,1.52),(.17,y,1.52),.007,BLACK);cyl((0,y,1.42),(.11,y,1.52),.005,BLACK);cyl((.15,y,1.52),(.15,y,1.452),.003,BLACK,n=8);farol(.15,y,1.07,1.05)
+def l4(): # arbotantes y luz en las plantas
+    def arb(x,y,sg):
+        box(min(x,x+sg*.012),y-.035,1.10,max(x,x+sg*.012),y+.035,1.34,BLACK,.002);cx=x+sg*.055;lathe([(.036,0),(.036,.19),(.031,.19),(.031,0)],BLACK,(cx,y,1.125),n=28);e=emis('arbo','#FFD6A2',6)
+        for z in(1.15,1.29):lathe([(0,0),(.030,0)],e,(cx,y,z),n=20)
+        light('SPOT',(cx,y,1.315),8,'#FFCF98',.02,(180,0,0),spot=95);light('SPOT',(cx,y,1.12),12,'#FFCF98',.02,(0,0,0),spot=95)
+    for y in(1.72,4.50):arb(0,y,1)
+    for y in(.16,1.63,3.30):arb(W,y,-1)
+    for y in(.48,1.30,1.97,2.75,3.85):
+        x=3.27;cyl((x,y,.255),(x,y,.30),.006,BLACK,n=8);o=lathe([(0,0),(.026,0),(.026,.07),(.022,.07),(.022,.05),(0,.05)],BLACK,(x,y,.30),n=20);o.rotation_euler=(0,math.radians(28),0);q=lathe([(0,.052),(.021,.052)],emis('arbo','#FFD6A2',6),(x,y,.30),n=16);q.rotation_euler=(0,math.radians(28),0)
+        light('SPOT',(x+.05,y,.39),7,'#FFD9AC',.02,(0,180+28,0),spot=85)
+def l5(): # fuente de pared iluminada
+    y0,y1=4.64,5.04;yc=(y0+y1)/2;COB=mat('cobre','#B9714A',.32,1);e=emis('tira','#FFD09A',6)
+    box(0,y0-.03,-.15,.030,y1+.03,1.14,MATS['tw'],.006);box(.030,y0,.22,.040,y1,1.08,MATS['btpx'],.001)
+    box(.03,y0+.06,.90,.13,y1-.06,.925,COB,.003);box(.04,y0+.07,.885,.10,y1-.07,.898,e,.001)
+    q=curtain(0,1,0,0,1,MATS['glass'],3) if 0 else None
+    for k in range(9):yy=y0+.085+k*(y1-y0-.17)/8;tube([(.128,yy,.915),(.140,yy,.88),(.146,yy+.003*(-1)**k,.60),(.150,yy,.17)],.0055,WATER)
+    for a in((.03,y0-.03,-.15,.34,y0+.01,.20),(.03,y1-.01,-.15,.34,y1+.03,.20),(.30,y0+.01,-.15,.34,y1-.01,.20),(.03,y0+.01,-.15,.30,y1-.01,-.02)):box(*a,MATS['tw'],.005)
+    for a in((.03,y0-.04,.20,.35,y0+.02,.222),(.03,y1-.02,.20,.35,y1+.04,.222),(.29,y0+.02,.20,.35,y1-.02,.222)):box(*a,QUARTZ,.003)
+    box(.03,y0+.01,.148,.30,y1-.01,.152,WATER);box(.285,y0+.03,.10,.297,y1-.03,.112,e,.001)
+    for k,(x,y) in enumerate(((.10,y0+.08),(.16,yc),(.09,y1-.09),(.22,y0+.13))):o=lathe([(0,-.02),(.03,-.012),(.038,0),(.028,.014),(0,.02)],mat('piedra','#B9B2A6',.8),(x,y,.0+.004*k),n=14)
+    light('AREA',(.10,yc,.875),7,'#FFD2A0',.05,(0,12,0),sy=.26);light('POINT',(.17,yc,.26),3.5,'#FFD2A0',.05)
 def capa(n,f):
     a=set(bpy.data.objects);f()
     for o in set(bpy.data.objects)-a:
-        if o.type in('MESH','CURVE'):o['capa']=n
+        if o.type in('MESH','CURVE','LIGHT'):o['capa']=n
 PGR=mat('maceta_salvia','#8FA083',.6)
 TK=MATS['teak']

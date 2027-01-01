@@ -112,4 +112,4 @@ body.maqueta #plano,body.maqueta #palanca{display:none}
 @media(max-width:560px){#idea{visibility:hidden;width:0;white-space:nowrap}}
 @media(max-width:560px){.opciones{gap:5px}.opciones button{font-size:13px;padding:0 9px}}
 
-#ideas h3{margin:0;padding:0 14px;font-size:15px}#ideas .grupo{display:grid;gap:6px;min-width:0}#ideas .grupo p{margin:0;padding:0 14px;font-size:14px;line-height:1.35}#ideas .grupo+.grupo{margin-top:6px}#ideas[data-de=s] #g-s{order:-1}#ideas[data-de=s] header{order:-2}#b-ideas[aria-pressed=true]{background:var(--gabinete);color:var(--sobre)}@media(max-width:560px){.opciones{max-width:236px}#b-paredes{order:1}#b-familia{order:2}#b-todas{order:3}}
+#ideas .grupo{display:grid;gap:6px;min-width:0}#ideas .grupo p{margin:0;padding:0 14px;font-size:14px;line-height:1.35}#i-temas{padding-bottom:8px;border-bottom:1px solid #0000001c}#b-ideas[aria-pressed=true]{background:var(--gabinete);color:var(--sobre)}@media(max-width:560px){.opciones{max-width:236px}#b-paredes{order:1}#b-familia{order:2}#b-todas{order:3}}

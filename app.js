@@ -2,8 +2,8 @@
 // en los mapas luz-I.jpg / luz-P.jpg para muros y muebles grandes, y por vértice para lo demás.
 // Los colores se aplican aquí, por eso se puede cambiar de paleta al momento.
 import * as T from 'three';
-import { PALETAS, EDITABLES } from './paletas.js?v=9';
-import { crearJardin } from './jardin.js?v=9';
+import { PALETAS, EDITABLES } from './paletas.js?v=10';
+import { crearJardin } from './jardin.js?v=10';
 
 const $ = id => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -24,12 +24,18 @@ const escena = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, .05, 90);
 cam.rotation.order = 'YXZ';
 let nitidez = Math.min(devicePixelRatio || 1, 2), sucio = true;
 let cielo; const fondo = new T.Color();
+let cieloDia, cieloNoche;
 { // cielo
   const c = Object.assign(document.createElement('canvas'), { width: 4, height: 256 }), g = c.getContext('2d'), d = g.createLinearGradient(0, 0, 0, 256);
   d.addColorStop(0, '#5f95cf'); d.addColorStop(.42, '#a9cdea'); d.addColorStop(.5, '#dfeaf0'); d.addColorStop(1, '#cfcabf');
   g.fillStyle = d; g.fillRect(0, 0, 4, 256);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.mapping = T.EquirectangularReflectionMapping;
-  cielo = t; escena.background = t; escena.backgroundIntensity = 1.1;
+  cielo = cieloDia = t;
+  const k = Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 }), h = k.getContext('2d'), e = h.createLinearGradient(0, 0, 0, 1024);
+  e.addColorStop(0, '#0a1228'); e.addColorStop(.38, '#16223f'); e.addColorStop(.5, '#2b3350'); e.addColorStop(1, '#14161d'); h.fillStyle = e; h.fillRect(0, 0, 2048, 1024);
+  for (let i = 0; i < 260; i++) { const a = Math.sin(i * 91.7) * 9999, b = Math.sin(i * 37.3) * 7777, y = (b - Math.floor(b)) * 450; h.fillStyle = `rgba(255,248,230,${.25 + (i % 7) * .09})`; h.fillRect((a - Math.floor(a)) * 2048, y, 1, 1); }
+  cieloNoche = new T.CanvasTexture(k); cieloNoche.colorSpace = T.SRGBColorSpace; cieloNoche.mapping = T.EquirectangularReflectionMapping;
+  escena.background = t; escena.backgroundIntensity = 1.1;
 }
 
 // ---------- carga
@@ -54,25 +60,36 @@ async function textura(u, lineal) {
 }
 
 // ---------- materiales
-const uLuz = { value: 1 }; // sube un poco la luz mínima en zonas muy oscuras
-function conLuz(m, mapa, maximo) {
+const uNoche = { value: 0 }, uMapaNoche = { value: new T.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1) }, uMaxNoche = { value: 1 }, uFocos = { value: Array.from({ length: 10 }, () => new T.Vector4(0, 0, 0, 0)) }; uMapaNoche.value.needsUpdate = true;
+function conLuz(m, mapa, maximo, afuera) { // afuera: el patio y la calle cambian de noche
   m.onBeforeCompile = s => {
     s.uniforms.uMax = { value: maximo }; if (mapa) s.uniforms.uMapaLuz = { value: mapa };
+    if (afuera) Object.assign(s.uniforms, { uNoche, uMapaNoche, uMaxNoche, uFocos });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      ${afuera ? 'varying vec3 vLugar;' : ''}
       ${mapa ? 'attribute vec2 aLuz; centroid varying vec2 vLuz;' : 'attribute vec3 aIrr; varying vec3 vIrr;'}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-      ${mapa ? 'vLuz = aLuz;' : 'vIrr = aIrr * aIrr;'}`);
+      ${mapa ? 'vLuz = aLuz;' : 'vIrr = aIrr * aIrr;'} ${afuera ? 'vLugar = (modelMatrix * vec4(transformed, 1.)).xyz;' : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform float uMax; ${mapa ? 'uniform sampler2D uMapaLuz; centroid varying vec2 vLuz;' : 'varying vec3 vIrr;'}`)
+      uniform float uMax; ${mapa ? 'uniform sampler2D uMapaLuz; centroid varying vec2 vLuz;' : 'varying vec3 vIrr;'}
+      ${afuera ? 'uniform float uNoche; uniform float uMaxNoche; uniform sampler2D uMapaNoche; uniform vec4 uFocos[10]; varying vec3 vLugar;' : ''}`)
       .replace('#include <lights_fragment_maps>', `
       ${mapa ? 'vec3 luz = texture2D(uMapaLuz, vLuz).rgb; luz *= luz * uMax;' : 'vec3 luz = vIrr * uMax;'}
       luz = max(luz, vec3(.035,.033,.03));
+      ${afuera ? `if (uNoche > .5) {
+        vec3 foco = vec3(0.);
+        ${mapa ? 'foco = texture2D(uMapaNoche, vLuz).rgb; foco *= foco * uMaxNoche;' : `for (int i = 0; i < 10; i++) {
+          vec3 d = uFocos[i].xyz - vLugar; float q = dot(d, d); vec3 n = normalize((viewMatrix * vec4(d, 0.)).xyz);
+          foco += vec3(1., .74, .46) * uFocos[i].w * clamp(dot(geometryNormal, n) * .7 + .3, 0., 1.) / (q + .05); }
+          foco = min(foco, vec3(1.6)) * (.35 + .65 * clamp(dot(luz, vec3(.5)), 0., 1.));`}
+        luz = luz * vec3(.040, .052, .085) + foco * 1.8;
+      }` : ''}
       irradiance += luz * PI;
       #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
         radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * clamp(dot(luz, vec3(.333)) * 1.6 + .12, 0., 1.);
       #endif`);
   };
-  m.customProgramCacheKey = () => mapa ? 'mapa' : 'vertice';
+  m.customProgramCacheKey = () => (mapa ? 'mapa' : 'vertice') + (afuera ? '-afuera' : '');
 }
 let raiz, jardin; const familia = []; let conFamilia = leer('casa-familia') !== false;
 const piezas = []; // {mat, k, papel, fijo, arte}
@@ -86,13 +103,19 @@ const IDEAS = { p: { vista: [2.25, 1.35, -38, -17], todas: [
   ['p3', 'Banca y mesitas redondas', 'Banca fija a la pared, dos mesas plegables de 60 cm y 2 sillas. Las mesas se mueven a donde haga falta.'],
   ['p4', 'Barra con bancos', 'Barra de pared de 1.86 m y 38 cm de fondo, con 3 bancos. La que menos espacio pide en uso.'],
   ['p5', 'Mesa grande de antes', 'Mesa fija de 1.90 m, banca y 3 sillas. Caben 7, pero ocupa 1.9 m de ancho todo el tiempo.']] },
+l: { vista: [1.6, .45, -6, -6], todas: [
+  ['l1', 'Guirnalda de focos', 'La de ahora: tres hilos de focos cruzados. Da ambiente, pero cuelga sobre todo el patio.', [1.6, .45, -6, 5]],
+  ['l2', 'Luz escondida', 'Tiras LED bajo la jardinera, detrás de la madera, bajo el escalón y sobre la fachada. Nada colgando ni a la vista.'],
+  ['l3', 'Faroles', 'Siete faroles negros: dos colgados en la pared y el resto en la jardinera y el piso. Con vela LED solar no llevan cable.'],
+  ['l4', 'Arbotantes y luz en plantas', 'Cinco lámparas de pared que alumbran hacia arriba y abajo, y cinco luces chicas entre las plantas.', [1.3, .9, 62, -7]],
+  ['l5', 'Fuente de pared', 'Fuente angosta con agua que cae sobre loseta y luz bajo la orilla. Ocupa 35 cm de fondo y suena bonito.', [1.75, 3.3, -46, -17]]] },
 s: { vista: [2.5, 10.0, -90, -14], todas: [
   ['s1', 'Fotos de la familia', 'Cinco marcos para sus fotos. No ocupa piso ni junta polvo abajo. Los dibujos son de muestra.'],
   ['s2', 'Escritorio plegable', 'Cerrado sobresale 15 cm; abierto, 61. Sirve para tarea o computadora.'],
   ['s3', 'Zapatera y espejo', 'Zapatera colgada de 20 cm de fondo, espejo y ganchos para llaves, bolsas y correas.'],
   ['s4', 'Jardín de pared', 'Seis macetas en repisas de madera, con helecho y calatea, que no son tóxicas para perros. Hay que regarlas.'],
   ['', 'Nada', 'Solo las repisas de arriba, con la pared libre.']] } };
-const capas = []; let idea = { p: 'p1', s: 's1', ...leer('casa-ideas') };
+const capas = []; let idea = { p: 'p1', l: 'l1', s: 's1', ...leer('casa-ideas') };
 for (const k in IDEAS) if (!IDEAS[k].todas.some(t => t[0] === idea[k])) idea[k] = IDEAS[k].todas[0][0];
 const APOYOS = { p1: [[.97, 2.72, .62, .6], [.97, 3.36, .62, .6], [.36, 2.04, .6, .6], [.36, 4.05, .6, .6], [.36, 3.04, .9, 1.7]], p3: [[.86, 2.32, .8, .8], [.86, 3.4, .8, .8], [1.42, 2.3, .62, .6], [1.42, 3.42, .62, .6], [.28, 2.85, .8, 3]], p4: [[.66, 2.5, .62, .62], [.66, 3.13, .62, .62], [.66, 3.76, .62, .62]], p5: [[1, 2.85, 1.5, 2.5], [1.66, 2.25, .62, .6], [1.66, 2.85, .62, .6], [1.66, 3.45, .62, .6], [.28, 2.85, .8, 3]], s2: [[.9, 10.02, .6, .6]] };
 const SOMBRAS = [[2.58, 2.44, -.15, .78, .66], [2.60, 12.0, 0, .74, .66], [1.03, .64, -.15, .66, .62], [2.74, 7.77, 0, .46, .30], [2.69, 8.03, 0, .46, .30]];
@@ -135,7 +158,7 @@ async function montar(bin, luzI, luzP, plano) { // lee un .glb y lo agrega a la 
       if (d.ds) { m.side = T.DoubleSide; }
       if (d.at) m.alphaTest = .45;
       if (d.a) { m.transparent = true; m.opacity = d.a; m.depthWrite = false; }
-      conLuz(m, x.at === 0 ? luzI : x.at === 1 ? luzP : null, x.at === 0 ? plano.max.I : x.at === 1 ? plano.max.P : plano.max.V);
+      conLuz(m, x.at === 0 ? luzI : x.at === 1 ? luzP : null, x.at === 0 ? plano.max.I : x.at === 1 ? plano.max.P : plano.max.V, x.at === 1 || x.room === 3 || x.room === 5);
       cuartosMat[x.room].push(m);
     }
     if (d.tex) { const t = tex[d.tex].clone(); t.repeat.set(x.uv[0], x.uv[0]); t.offset.set(x.uv[1], x.uv[2]); m.map = t; }
@@ -232,18 +255,31 @@ function verIdeas() { // muestra las ideas elegidas y marca lo que ocupan en el 
   for (const k in idea) { const c = plano.capas[idea[k]]; if (c) { for (const i of c[1]) if (G[i] === 0) G[i] = 5; for (const i of c[0]) if (G[i] === 2 || G[i] === 3) G[i] = 4; } }
   fondoPlano = null; verFamilia();
 }
+const vista = k => IDEAS[k].todas.find(t => t[0] === idea[k])[3] || IDEAS[k].vista;
+let deNoche = false; const mapasNoche = {};
+async function verNoche(v = deNoche) { // de noche el patio se alumbra solo con la idea elegida
+  deNoche = v; const b = $('i-noche'); b.setAttribute('aria-pressed', v); b.textContent = v ? 'Ver de día' : 'Ver de noche';
+  if (v) { const k = idea.l; try { mapasNoche[k] ||= await textura(`luz-N${k[1]}.jpg`, 1).then(t => { t.flipY = true; return t; }); } catch (e) { console.error(e); return; } if (!deNoche || idea.l !== k) return;
+    uMapaNoche.value = mapasNoche[k]; uMaxNoche.value = plano.max.N; uFocos.value.forEach((q, i) => { const f = plano.focos[k][i]; if (f) q.set(f[0], f[2], -f[1], f[3]); else q.set(0, 0, 0, 0); }); }
+  uNoche.value = v ? 1 : 0; cielo = v ? cieloNoche : cieloDia; document.body.classList.toggle('noche', v); colaReflejos = [0, 3, 4]; sucio = true;
+}
+$('i-noche').onclick = () => { verNoche(!deNoche); mirar(vista('l')); };
+function temaIdeas(k) { // un tema a la vez
+  $('ideas').dataset.de = k; for (const b of $('i-temas').children) b.setAttribute('aria-pressed', b.dataset.t === k); for (const q in IDEAS) $('g-' + q).hidden = q !== k; mirar(vista(k));
+}
+$('i-temas').onclick = e => { const b = e.target.closest('button'); if (b) temaIdeas(b.dataset.t); };
 function pintarIdeas() {
   for (const k in IDEAS) { [...$('i-' + k).children].forEach((b, i) => b.setAttribute('aria-pressed', IDEAS[k].todas[i][0] === idea[k])); $('i-' + k + '-info').textContent = IDEAS[k].todas.find(t => t[0] === idea[k])[2]; }
 }
 function cerrarIdeas() { $('ideas').hidden = true; document.body.classList.remove('jardin'); $('b-ideas').setAttribute('aria-pressed', false); sucio = true; }
 for (const k in IDEAS) {
   $('i-' + k).innerHTML = IDEAS[k].todas.map(t => `<button type="button" data-i="${t[0]}">${t[1]}</button>`).join('');
-  $('i-' + k).onclick = e => { const b = e.target.closest('button'); if (!b) return; idea[k] = b.dataset.i; guardar('casa-ideas', idea); verIdeas(); pintarIdeas(); b.scrollIntoView({ inline: 'center', block: 'nearest' }); colaReflejos = [0, 3]; mirar(IDEAS[k].vista); };
+  $('i-' + k).onclick = e => { const b = e.target.closest('button'); if (!b) return; idea[k] = b.dataset.i; guardar('casa-ideas', idea); verIdeas(); pintarIdeas(); b.scrollIntoView({ inline: 'center', block: 'nearest' }); colaReflejos = [0, 3]; if (k === 'l') verNoche(true); mirar(vista(k)); };
 }
 $('b-ideas').onclick = () => {
   if (!$('ideas').hidden) return cerrarIdeas();
   const k = yo.y > 5.5 ? 's' : 'p'; jardin?.cerrar(); $('ayuda').hidden = $('editor').hidden = true; if (comparando) $('b-comparar').click();
-  $('ideas').hidden = false; $('ideas').dataset.de = k; document.body.classList.add('jardin'); $('b-ideas').setAttribute('aria-pressed', true); pintarIdeas(); mirar(IDEAS[k].vista);
+  $('ideas').hidden = false; document.body.classList.add('jardin'); $('b-ideas').setAttribute('aria-pressed', true); pintarIdeas(); temaIdeas(k);
 };
 $('i-listo').onclick = cerrarIdeas; pintarIdeas();
 function verFamilia() { // muestra u oculta a la familia y libera su lugar al caminar
@@ -279,7 +315,7 @@ const libre = (x, y) => { const i = Math.floor(x / .05), j = Math.floor(y / .05)
 const piso = y => y < 4.95 ? -.15 : y < 5.5 ? -.01 : y < 14.25 ? 0 : -.1;
 const yo = { x: 2.25, y: 6.3, a: -6, b: -7, h: 1.5 }; // a: giro en grados (0 = hacia el fondo), b: arriba/abajo
 const CUARTOS = [
-  ['Patio', 1.95, .55, 3, -7, 3], ['Asador', 1.75, 1.75, -139, -11, 3], ['Sala', 1.95, 6.3, 9, -9, 0], ['TV y entrada', 1.75, 9.35, 180, -7, 0], ['Perros', 2.25, 8.5, 25, -29, 0],
+  ['Patio', 1.95, .55, 3, -7, 3], ['Asador', 1.75, 1.75, -139, -11, 3], ['Sala', 1.95, 6.3, 9, -9, 0], ['TV y entrada', 1.75, 9.35, 180, -7, 0], ['Perros', 2.3, 8.95, 37, -29, 0],
   ['Comedor', 2.15, 11.5, -37, -12, 1], ['Cocina', 1.98, 13.3, innerWidth > innerHeight * 1.2 ? 100 : 74, innerWidth > innerHeight * 1.2 ? -11 : -17, 1], ['Electrodomésticos', 1.35, 15.35, 84, -14, 2], ['Cuarto exterior', 2.75, 14.75, -42, -9, 2], ['Baño', 3.4, 6.35, 181, -14, 4]];
 $('cuartos').innerHTML = CUARTOS.map((c, i) => `<button data-i="${i}">${c[0]}</button>`).join('');
 $('cuartos').onclick = e => { const b = e.target.closest('button'); if (b) ir(+b.dataset.i); };
@@ -443,7 +479,7 @@ try {
   if (!libre(yo.x, yo.y)) ir(1);
   pintar(lista[paletaA].c); for (let i = 0; i < 5; i++) reflejo(i);
   pintarInterfaz(); requestAnimationFrame(t => { antes = t; cuadro(t); $('carga').classList.add('fuera'); setTimeout(() => { $('carga').hidden = true; }, 700); });
-  crearJardin({ bajar, textura, conLuz, raiz, reflejos: cuartosMat[3], redibujar: () => { sucio = true; }, mirar, guardar, leer, alAbrir: () => { cerrarIdeas(); $('ayuda').hidden = $('editor').hidden = true; if (comparando) $('b-comparar').click(); } })
+  crearJardin({ bajar, textura, conLuz: (m, a, b) => conLuz(m, a, b, true), raiz, reflejos: cuartosMat[3], redibujar: () => { sucio = true; }, mirar, guardar, leer, alAbrir: () => { cerrarIdeas(); $('ayuda').hidden = $('editor').hidden = true; if (comparando) $('b-comparar').click(); } })
     .then(async j => { await bajar('capas.glb').then(b => armar(b)).then(() => { pintada = null; verIdeas(); colaReflejos.push(0); }).catch(e => { console.error(e); $('b-ideas').hidden = true; }); return j; })
     .then(j => { jardin = casa.jardin = j; colaReflejos.push(3); }).catch(e => { console.error(e); $('b-plantas').hidden = true; });
   window.casa = { yo, orb, ir, elegir, verMaqueta, lista, R, medir }; // para pruebas

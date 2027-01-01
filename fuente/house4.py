@@ -564,11 +564,7 @@ if on('patio'):
     # wall sconce black near door + string lights
     for x in(1.75,):lathe([(0,0),(.05,0),(.05,.2),(0,.2)],BLACK,(x,5.44,1.62));light('SPOT',(x,5.42,1.6),14,'#FFC68A',.03,spot=100)
     lathe([(0,-.05),(.11,-.05),(.11,0)],SHADE,(2.4,4.9,2.52));light('POINT',(2.4,4.9,2.35),10,'#FFC68A',.08)
-    BLB=emis('sb','#FFC47E',9)
-    for (x0,y0,z0_),(x1,y1,z1_) in(((0.02,.3,2.35),(3.3,4.18,2.45)),((W-.05,.3,2.35),(.3,4.88,2.5)),((.02,2.3,2.4),(3.78,2.5,2.4))):
-        pts=[(x0+(x1-x0)*s,y0+(y1-y0)*s,z0_+(z1_-z0_)*s-.38*4*s*(1-s)*.55) for s in[i/12 for i in range(13)]];tube(pts,.004,BLK)
-        for p in pts[1:-1]:lathe([(0,-.075),(.018,-.065),(.026,-.045),(.02,-.02),(.01,0)],BLB,p,n=14)
-    for x,y in((0.02,.3),(W-.05,.3),(.02,2.3),(3.78,2.5)):cyl((x,y,1.7),(x,y,2.42),.012,BLACK)
+    # luz del patio (focos, faroles...): capas.py
 if ROOM!='patio':
     wallbox(-30,-30,-.4,40,50,-.3,mat('grd','#8d8a80',.9));wallbox(-.3,-.2,-.2,W+.3,-.12,1.75,BLK)
     for i in range(6):wallbox(-9+4*i,-13,-.3,-5.05+4*i,-9,5.2,CREAM);wallbox(-7.0+4*i,-9.2,-.3,-5.05+4*i,-8.9,5.4,mat('nb','#B5694A',.9));wallbox(-8.6+4*i,-8.99,2.9,-7.6+4*i,-8.95,4.2,mat('wd','#2a3138',.2))
@@ -616,8 +612,8 @@ if _os.environ.get('FAM'):
 _v=_os.environ.get('VAR')
 if _v:
     exec(open('/root/w/capas.py').read())
-    capa('p'+_v,globals()['p'+_v])
-    if 's'+_v in globals():capa('s'+_v,globals()['s'+_v])
+    for _c in _os.environ.get('CAPAS','ps'):
+        if _c+_v in globals():capa(_c+_v,globals()[_c+_v])
 def setcam(n):
     loc,yaw,sh,por,ev=CAMS[n];c=bpy.data.cameras.new(n);c.sensor_width=36;c.sensor_fit='HORIZONTAL';c.lens=27.2 if not por else 18/math.tan(math.radians(26.7))
     c.shift_y=sh;c.clip_start=.02;o=bpy.data.objects.new(n,c);sc.collection.objects.link(o);o.location=loc;o.rotation_euler=(math.pi/2,0,-math.radians(yaw));sc.camera=o
