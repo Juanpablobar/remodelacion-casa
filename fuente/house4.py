@@ -269,9 +269,13 @@ if on('sala','sala2','perros','cocina','cocina2','refri','patio'):
     # plant corner by TV
     # wall bay: floating shelves, hung folding chairs for guests
     for z in(1.62,1.96):
-        shelf('x+',0,9.25,10.75,z,.22)
+        shelf('x+',0,9.25,10.48,z,.22)
     asset('office-and-stationery/book_encyclopedia_set_01',(.12,9.5,1.65),90,.8,['book01','book02','book03','book04','book05']);asset('decor-and-art/ceramic_vase_04',(.12,9.95,1.65),20,.75)
-    asset('nature-5/potted_plant_02',(.12,10.45,1.65),0,.34);asset('containers-and-storage/wicker_basket_02',(.12,9.55,1.99),0,.62,['base']);asset('decor-and-art/ceramic_vase_01',(.12,10.05,1.99),0,.5);asset('nature-5/potted_plant_04',(.12,10.5,1.99),0,.8)
+    asset('nature-5/potted_plant_02',(.12,10.32,1.65),0,.34);asset('containers-and-storage/wicker_basket_02',(.12,9.55,1.99),0,.62,['base']);asset('decor-and-art/ceramic_vase_01',(.12,10.05,1.99),0,.5);asset('nature-5/potted_plant_04',(.12,10.33,1.99),0,.8)
+    # espejo largo, colgado: no toca el piso
+    EL=mat('espejo_largo','#dfe5e6',.04,1);ya,yb,za,zb=10.55,11.00,.17,1.87
+    quad([(.022,ya+.02,za+.02),(.022,yb-.02,za+.02),(.022,yb-.02,zb-.02),(.022,ya+.02,zb-.02)],EL)
+    for a in((0,ya,za,.032,ya+.022,zb),(0,yb-.022,za,.032,yb,zb),(0,ya+.022,za,.032,yb-.022,za+.022),(0,ya+.022,zb-.022,.032,yb-.022,zb)):box(*a,OAKV,.003)
     # entry: shelf, hooks, bag, leashes on the bath wall (faces the sala)
     box(2.835,5.70,1.50,2.86,6.08,1.58,OAK,.003);shelf('x-',2.86,5.70,6.08,1.78,.16)
     asset('containers-and-storage/wicker_basket_02',(2.78,5.9,1.81),0,.5,['base'])
@@ -443,11 +447,7 @@ if on('cuarto','cocina'):
     exec(open('/root/w/electro.py').read())
     # rail with aprons / rug
     lathe([(0,-.09),(.16,-.09),(.16,0)],SHADE,(2.2,15.8,2.42));light('POINT',(2.2,15.8,2.15),22,'#FFD6A6',.15);light('AREA',(2.2,15.8,2.40),14,'#FFE3C4',1.2)
-    # ceiling pulley drying rack
-    for x in(1.42,1.58,1.74,1.90):cyl((x,14.75,2.22),(x,16.35,2.22),.011,OAKV)
-    for y in(14.95,16.15):
-        box(1.38,y-.012,2.20,1.94,y+.012,2.24,BLACK,.002)
-        for x in(1.42,1.90):cyl((x,y,2.23),(1.66,y,2.41),.003,PC)
+    # sin tendedero (pedido de Juan Pablo)
     # broom, mop and dustpan hung by the back door
     box(2.05,17.0,1.35,2.5,17.02,1.43,OAK,.004)
     for i,m in enumerate((PT_,PS)):
@@ -528,30 +528,7 @@ if on('patio'):
     cyl((W-.0,3.16,.92),(W-.10,3.16,.92),.03,BLACK)
     for i in range(5):tube([(W-.03-.017*i,3.16+(.125+.004*(i%2))*math.cos(a),.86+(.155+.004*(i%2))*math.sin(a)) for a in[j*math.pi/6 for j in range(12)]],.009,mat('manguera','#4F6B4C',.45),True)
     tube([(W-.07,3.34,.46),(W-.08,3.33,.40),(W-.07,3.26,.55),(W-.06,3.20,.71)],.009,MATS['manguera'])
-    # asador de obra: base forrada de loseta, puertas de acero y tapa que lo protege de la lluvia
-    A0,A1=.10,1.38;wallbox(0,A0,G-.01,.60,A1,G+.72,TW);wallbox(.60,A0-.014,G-.01,.614,A1+.014,G+.84,ZX);wallbox(.014,A0-.014,G-.01,.60,A0,G+.84,ZY);wallbox(.014,A1,G-.01,.60,A1+.014,G+.84,ZY)
-    g0,g1=.38,1.10
-    wallbox(0,A0,G+.72,.60,g0,G+.84,TW);wallbox(0,g1,G+.72,.60,A1,G+.84,TW)
-    for a in((0,A0-.03,.64,g0),(0,g1,.64,A1+.03),(0,g0,.07,g1),(.57,g0,.64,g1)):wallbox(a[0],a[1],G+.84,a[2],a[3],G+.88,QUARTZ)
-    for a,b_ in((.22,.72),(.76,1.26)):
-        box(.614,a,G+.10,.628,b_,G+.66,STEEL,.004);yy=b_-.05 if a<.5 else a+.05;cyl((.655,yy,G+.30),(.655,yy,G+.50),.007,BLK,n=10);[cyl((.655,yy,z),(.628,yy,z),.006,BLK,n=8) for z in(G+.33,G+.47)]
-    for a in((.07,g0,.078,g1),(.562,g0,.57,g1),(.07,g0,.57,g0+.008),(.07,g1-.008,.57,g1)):box(a[0],a[1],G+.722,a[2],a[3],G+.895,STEEL)
-    box(.078,g0+.008,G+.722,.562,g1-.008,G+.73,BLK)
-    CB=mat('carbon','#2a2624',1);BR_=emis('brasa','#FF6A2A',3);rr_=random.Random(8)
-    for i in range(70):
-        o=lathe([(0,-.018),(.022,-.010),(.026,.006),(.014,.02),(0,.022)],BR_ if i%6==0 else CB,(rr_.uniform(.11,.53),rr_.uniform(g0+.05,g1-.05),G+.75+rr_.uniform(0,.03)),n=6);o.rotation_euler=(rr_.uniform(0,3),rr_.uniform(0,3),0)
-    for i in range(27):y=g0+.03+.0254*i;cyl((.08,y,G+.872),(.56,y,G+.872),.0032,STEEL,n=6)
-    for x in(.16,.32,.48):cyl((x,g0+.01,G+.866),(x,g1-.01,G+.866),.004,STEEL,n=6)
-    th=math.radians(48);c_,s_=math.cos(th),math.sin(th);pv=(.075,G+.90)
-    def tp(u,z):return(pv[0]+u*c_-z*s_+.055,pv[1]+u*s_+z*c_)
-    arc=[(.25-.25*math.cos(b),.25*math.sin(b)**.8) for b in[math.pi*i/16 for i in range(17)]];inn=[(.25-.238*math.cos(b),.238*math.sin(b)**.8) for b in[math.pi*i/16 for i in range(17)]]
-    LM_=STEEL
-    extr([tp(*p) for p in arc]+[tp(*p) for p in inn[::-1]],'y',g0+.01,g1-.01,LM_)
-    for y0 in(g0+.01,g1-.016):extr([tp(*p) for p in arc],'y',y0,y0+.006,LM_)
-    h0=tp(.43,.25);cyl((h0[0],g0+.14,h0[1]),(h0[0],g1-.14,h0[1]),.011,BLK,n=12)
-    for y in(g0+.18,g1-.18):h1=tp(.39,.19);cyl((h1[0],y,h1[1]),(h0[0],y,h0[1]),.007,BLK,n=8)
-    cyl((.0,.16,1.42),(.03,.16,1.42),.006,BLK);cyl((.0,.34,1.42),(.03,.34,1.42),.006,BLK);cyl((.03,.13,1.42),(.03,.37,1.42),.006,BLK)
-    for i,y in enumerate((.17,.25,.33)):cyl((.034,y,1.42),(.034,y,1.10),.005,STEEL,n=8);cyl((.034,y,1.42),(.034,y,1.28),.010,OAKV,n=10);box(.030,y-(.03 if i==0 else .012),1.0,.036,y+(.03 if i==0 else .012),1.10,STEEL,.002)
+    # asador: móvil, con ruedas (capas.py a1, a2)
     # oak battens on left wall
     for i in range(7):box(.0,2.1,.35+.17*i,.025,4.2,.44+.17*i,OAK,.003)
     for y in(2.2,3.15,4.1):box(-.0,y-.02,.3,.02,y+.02,1.5,BLACK)

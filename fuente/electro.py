@@ -25,10 +25,30 @@ for y in(15.05,15.55,16.05):box(3.632,y-.035,1.0,3.641,y+.035,1.05,CERAM,.002) #
 asset('food-and-kitchen/jug_01',(3.71,15.05,1.125),0,.7);asset('nature-5/potted_plant_02',(3.71,16.1,1.125),0,.28)
 # barra chica bajo la ventana de la cocina, con garrafones
 wallbox(.5,14.32,.86,1.36,14.86,.965,WHITE);wallbox(1.26,14.32,z0,1.36,14.86,.86,WHITE);box(.5,14.32,.965,1.38,14.88,.985,OAK,.004)
-AG=mat('garrafon','#7fb2d6',.15);AT=mat('garrafon_tapa','#2f6fb0',.4)
-for x in(.72,1.06):lathe([(0,0),(.125,0),(.135,.02),(.135,.10),(.128,.115),(.135,.13),(.135,.23),(.128,.245),(.135,.26),(.135,.33),(.09,.40),(.030,.43),(.028,.47),(0,.47)],AG,(x,14.62,z0+.01),n=48);lathe([(0,.47),(.033,.47),(.033,.435),(.030,.435)],AT,(x,14.62,z0+.012),n=32)
-asset('food-and-kitchen/wooden_bowl_01',(.78,14.60,.985),0,.95)
-for i in range(3):asset('food-and-kitchen/food_apple_01',(.73+.07*i,14.60+.03*(i%2),1.015),i*50,1)
+# dispensador de agua con filtro (en lugar de garrafones): equipo sobre la barra y filtros abajo
+dx,dy,dz=.99,14.56,.985;DW=mat('disp_blanco','#f0f0ee',.35)
+box(dx-.135,dy-.17,dz,dx+.135,dy+.17,dz+.035,APN,.008);box(dx-.135,dy-.17,dz+.035,dx+.135,dy-.02,dz+.40,DW,.014);box(dx-.135,dy-.03,dz+.255,dx+.135,dy+.145,dz+.40,DW,.014);box(dx-.118,dy-.022,dz+.04,dx+.118,dy-.015,dz+.26,APN,.002)
+box(dx-.110,dy+.143,dz+.30,dx+.110,dy+.148,dz+.375,APV,.002);box(dx-.030,dy+.1475,dz+.325,dx+.030,dy+.1495,dz+.350,APD)
+for k,(u,c) in enumerate(((-.055,'#3f7fc0'),(.055,'#c0483c'))):cyl((dx+u,dy+.07,dz+.262),(dx+u,dy+.07,dz+.215),.011,STEEL,n=14);box(dx+u-.016,dy+.082,dz+.215,dx+u+.016,dy+.090,dz+.258,mat('disp_%d'%k,c,.4),.003)
+for k in range(9):box(dx-.10+.0235*k,dy+.01,dz+.035,dx-.088+.0235*k,dy+.15,dz+.038,STEEL)
+lathe([(0,0),(.030,0),(.036,.11),(.033,.11),(.028,.006),(0,.006)],JAR,(dx-.055,dy+.07,dz+.039),n=28);lathe([(0,.007),(.0285,.007),(.0315,.07),(0,.07)],mat('agua','#bcdcec',.05),(dx-.055,dy+.07,dz+.039),n=28)
+FV=mat('filtro_vaso','#8fbfe0',.2);box(.62,14.322,.50,1.14,14.336,.60,STEEL,.002)
+for k,x in enumerate((.70,.88,1.06)):
+    lathe([(0,0),(.035,0),(.050,.012),(.052,.26),(0,.26)],(FV,DW,DW)[k],(x,14.40,.24),n=40);lathe([(0,.26),(.060,.26),(.060,.315),(.045,.335),(0,.335)],APN if k==0 else mat('filtro_tapa','#2f6fb0',.4),(x,14.40,.24),n=40)
+    if k:tube([(x-.12,14.40,.545),(x-.06,14.40,.545)],.008,DW)
+tube([(1.11,14.40,.545),(1.17,14.40,.58),(1.19,14.38,.72),(1.19,14.37,.855)],.007,DW);tube([(.65,14.40,.545),(.58,14.39,.50),(.56,14.36,.20),(.56,14.34,z0+.02)],.007,DW)
+# mueble nuevo junto a la barra, hasta la puerta de la cocina: con patas, para barrer abajo
+nx,nX,ny=1.385,2.27,14.855;box(nx,14.325,z0+.14,nX,ny,.965,SAGEC,.003);box(nx-.004,14.32,.965,nX+.02,14.88,.985,OAK,.004)
+for x in(nx+.05,nX-.05):
+    for y in(14.38,14.80):cyl((x,y,z0),(x,y,z0+.14),.016,BLACK,n=16)
+nm=(nx+nX)/2
+for a,b_ in((nx+.005,nm-.002),(nm+.002,nX-.005)):
+    box(a,ny,.785,b_,ny+.018,.958,SAGEC,.003);box(a,ny,z0+.147,b_,ny+.018,.780,SAGEC,.003);c_=(a+b_)/2
+    cyl((c_-.07,ny+.045,.872),(c_+.07,ny+.045,.872),.005,BRASS,n=10);[cyl((c_+s_*.06,ny+.016,.872),(c_+s_*.06,ny+.045,.872),.004,BRASS,n=8) for s_ in(-1,1)]
+    hx=b_-.04 if a<nm-.1 else a+.04;cyl((hx,ny+.045,.58),(hx,ny+.045,.72),.005,BRASS,n=10);[cyl((hx,ny+.016,z),(hx,ny+.045,z),.004,BRASS,n=8) for z in(.595,.705)]
+asset('food-and-kitchen/wooden_bowl_01',(1.98,14.60,.985),0,.95)
+for i in range(3):asset('food-and-kitchen/food_apple_01',(1.93+.07*i,14.60+.03*(i%2),1.015),i*50,1)
+for i in range(4):lathe([(0,0),(.030,0),(.036,.11),(.033,.11),(.028,.006),(0,.006)],JAR,(1.50+.085*(i%2),14.50+.09*(i//2),.985),n=28)
 # mueble de madera bajo la ventana
 sx,sa,sb=.92,15.50,16.80;box(.5,sa,z0+.06,sx,sb,.70,OAKV,.004);box(.5,sa+.02,z0,sx-.04,sb-.02,z0+.06,OAKV);box(.5,sa-.02,.70,sx+.03,sb+.02,.735,CERAM,.005)
 for i in range(3):

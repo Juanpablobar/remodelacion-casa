@@ -29,7 +29,7 @@ def suave(b): # promedia la luz entre vecinos con la misma orientación: sin man
     return np.maximum(b,.03)
 # ideas intercambiables (capas.py): cada una se calcula en su carpeta web3_i, con VAR=i
 nC=0;RC=[];bC=[];OC={}
-for d in[f'../web{g}_{v}/' for g in(3,4) for v in range(1,11)]: # web3: muebles y pared; web4: luz del patio (CAPAS=l)
+for d in[f'../web{g}_{v}/' for g in(3,4,5) for v in range(1,11)]: # web3: muebles y pared; web4: luz del patio (CAPAS=l)
     if not os.path.exists(d+'bC.npy'):continue
     R3,M3,A3,_,_=pickle.load(open(d+'prep.pkl','rb'));R3=[r for r in R3 if r.get('capa')];assert all(r['at']==-1 for r in R3);b_=np.load(d+'bC.npy');assert len(b_)==sum(len(r['p']) for r in R3)
     FUERA={'p3','p4','p5','l1','l3','l4','l5','l6','l7','l8','l9','l10'} # descartadas: la familia eligió mesa y sillas plegables (p1, p2) y luz escondida (l2)

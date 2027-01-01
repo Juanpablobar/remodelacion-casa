@@ -65,6 +65,12 @@ def s2(): # escritorio abatible
     box(d-.03,y0+.10,z1-.022,d-.02,y1-.10,z1-.0185,LED);light('AREA',(d-.02,10.02,z1-.03),1.6,'#FFD2A0',.03,(0,0,0),sy=.8)
     x,y=.90,10.02;lathe([(0,.425),(.16,.425),(.17,.432),(.17,.452),(.163,.458),(0,.458)],OAK,(x,y,0),n=44)
     for k in range(4):a=math.pi/4+k*math.pi/2;cyl((x+.10*math.cos(a),y+.10*math.sin(a),.425),(x+.17*math.cos(a),y+.17*math.sin(a),0),.013,OAKV,.010)
+def s5(): # escritorio cerrado, con el banco debajo
+    y0,y1,z0,z1,d=9.56,10.48,.72,1.34,.15
+    for a in((.0,y0,z0,d,y0+.018,z1),(.0,y1-.018,z0,d,y1,z1),(.0,y0+.018,z1-.018,d,y1-.018,z1),(.0,y0+.018,z0,d,y1-.018,z0+.018)):box(*a,OAKV,.002)
+    box(d,y0+.002,z0+.002,d+.018,y1-.002,z1-.002,OAKV,.003);box(d+.017,9.94,z1-.07,d+.030,10.10,z1-.055,BRASS,.002)
+    x,y=.20,10.02;lathe([(0,.425),(.16,.425),(.17,.432),(.17,.452),(.163,.458),(0,.458)],OAK,(x,y,0),n=44)
+    for k in range(4):a=math.pi/4+k*math.pi/2;cyl((x+.10*math.cos(a),y+.10*math.sin(a),.425),(x+.17*math.cos(a),y+.17*math.sin(a),0),.013,OAKV,.010)
 def s3(): # entrada: zapatera volada, espejo y ganchos
     for a,b_ in((9.34,9.99),(10.01,10.66)):
         box(0,a,.26,.17,b_,1.00,SAGEC,.003)
@@ -178,6 +184,58 @@ def l10(): # estrellas de hojalata
     for x,y,z,R,t_ in((.62,5.12,1.98,.17,2.6),(1.28,5.16,2.16,.13,2.6),(2.42,4.62,2.16,.15,2.52)):cyl((x,y,z+R*.8),(x,y,t_),.003,BLACK,n=8);est(x,y,z,R)
     for xw,y in((0,1.90),(W,2.30)):
         s_=1 if xw==0 else -1;cyl((xw,y,1.62),(xw+s_*.26,y,1.70),.008,BLACK);cyl((xw,y,1.48),(xw+s_*.17,y,1.67),.006,BLACK);cyl((xw+s_*.25,y,1.70),(xw+s_*.25,y,1.55),.003,BLACK,n=8);est(xw+s_*.25,y,1.42,.15)
+# ---- asador de carbón con ruedas
+def carro(baja=False):
+    AZ=mat('esmalte','#2b2f33',.32,.3);HU=mat('llanta','#1b1b1c',.85);g0,g1=.38,1.10;z0=G+.87;xa,xb=.075,.565;xc=(xa+xb)/2;R=(xb-xa)/2
+    # caja de lámina en media caña, con sus tapas
+    arc=[(xc-R*math.cos(a),z0-.25*math.sin(a)**.8) for a in[math.pi*k/18 for k in range(19)]];inn=[(xc-(R-.010)*math.cos(a),z0-.238*math.sin(a)**.8) for a in[math.pi*k/18 for k in range(19)]]
+    extr(arc+inn[::-1],'y',g0,g1,AZ)
+    for y in(g0-.004,g1-.004):extr(arc,'y',y,y+.008,AZ)
+    extr([(xc-R*.80*math.cos(a),z0-.13-.06*math.sin(a)) for a in[math.pi*k/10 for k in range(11)]],'y',g0+.02,g1-.02,BLK)
+    # estructura, ruedas grandes de un lado y ruedas con freno del otro
+    for x in(.11,.53):
+        cyl((x,g0+.05,G+(.13 if 1 else 0)),(x,g0+.05,z0-.10),.013,BLACK);cyl((x,g1-.05,G+.085),(x,g1-.05,z0-.10),.013,BLACK);cyl((x,g0+.05,G+.235),(x,g1-.05,G+.235),.011,BLACK)
+        o=tube([(x+(-.035 if x<.3 else .035),g0+.05+.088*math.cos(a),G+.103+.088*math.sin(a)) for a in[k*math.pi/16 for k in range(32)]],.015,HU,True);xx=x+(-.035 if x<.3 else .035)
+        for k in range(6):a=k*math.pi/3;cyl((xx,g0+.05,G+.103),(xx,g0+.05+.085*math.cos(a),G+.103+.085*math.sin(a)),.005,STEEL,n=8)
+        q=lathe([(0,-.011),(.036,-.011),(.040,-.006),(.040,.006),(.036,.011),(0,.011)],HU,(0,0,0),n=28);q.rotation_euler=(0,math.pi/2,0);q.location=(x,g1-.05,G+.041);box(x-.016,g1-.066,G+.045,x+.016,g1-.034,G+.088,STEEL,.003);box(x+.016,g1-.060,G+.070,x+.045,g1-.040,G+.076,mat('freno','#B5533C',.5),.002)
+    cyl((.065,g0+.05,G+.103),(.575,g0+.05,G+.103),.008,STEEL)
+    for y in(g0+.05,g1-.05):cyl((.11,y,G+.235),(.53,y,G+.235),.011,BLACK)
+    for k in range(7):box(.105+.0625*k,g0+.03,G+.246,.158+.0625*k,g1-.03,G+.262,TK,.003)
+    # repisa lateral de madera con ganchos y asa para empujar
+    if baja: # repisa abatida
+        for k in range(5):box(.125+.080*k,g1+.008,z0-.375,.197+.080*k,g1+.024,z0-.055,TK,.003)
+        return
+    for k in range(5):box(.095+.092*k,g1+.015,z0-.035,.178+.092*k,g1+.335,z0-.015,TK,.003)
+    for x in(.13,.51):box(x-.010,g1-.01,z0-.055,x+.010,g1+.32,z0-.035,BLACK);cyl((x,g1+.30,z0-.05),(x,g1-.045,z0-.28),.007,BLACK,n=10)
+    cyl((.10,g1+.365,z0-.045),(.54,g1+.365,z0-.045),.012,STEEL);[cyl((x,g1+.30,z0-.045),(x,g1+.365,z0-.045),.007,BLACK,n=10) for x in(.13,.51)]
+def a1(): # en uso, separado de la pared
+    with Group((.10,0,0),0):
+        carro();g0,g1=.38,1.10;z0=G+.87
+        CB=mat('carbon','#2a2624',1);BR_=emis('brasa','#FF6A2A',3);rr_=random.Random(8)
+        for i in range(70):
+            o=lathe([(0,-.018),(.022,-.010),(.026,.006),(.014,.02),(0,.022)],BR_ if i%6==0 else CB,(rr_.uniform(.15,.49),rr_.uniform(g0+.05,g1-.05),z0-.115+rr_.uniform(0,.03)),n=6);o.rotation_euler=(rr_.uniform(0,3),rr_.uniform(0,3),0)
+        for i in range(27):y=g0+.03+.0254*i;cyl((.085,y,z0+.002),(.555,y,z0+.002),.0032,STEEL,n=6)
+        for x in(.10,.32,.54):cyl((x,g0+.01,z0-.004),(x,g1-.01,z0-.004),.004,STEEL,n=6)
+        th=math.radians(48);c_,s_=math.cos(th),math.sin(th)
+        def tp(u,z):return(.075+u*c_-z*s_+.055,z0+.02+u*s_+z*c_)
+        arc=[(.25-.25*math.cos(b),.25*math.sin(b)**.8) for b in[math.pi*i/16 for i in range(17)]];inn=[(.25-.238*math.cos(b),.238*math.sin(b)**.8) for b in[math.pi*i/16 for i in range(17)]];AZ=MATS['esmalte']
+        extr([tp(*p) for p in arc]+[tp(*p) for p in inn[::-1]],'y',g0,g1,AZ)
+        for y0 in(g0,g1-.006):extr([tp(*p) for p in arc],'y',y0,y0+.006,AZ)
+        h0=tp(.43,.25);cyl((h0[0],g0+.14,h0[1]),(h0[0],g1-.14,h0[1]),.012,TK,n=12)
+        for y in(g0+.18,g1-.18):h1=tp(.39,.19);cyl((h1[0],y,h1[1]),(h0[0],y,h0[1]),.007,STEEL,n=8)
+        for i,x in enumerate((.20,.32,.44)):cyl((x,g1+.395,z0-.055),(x,g1+.395,z0-.30),.005,STEEL,n=8);cyl((x,g1+.395,z0-.06),(x,g1+.395,z0-.17),.010,TK,n=10);cyl((x,g1+.365,z0-.04),(x,g1+.395,z0-.055),.003,STEEL,n=6);box(x-(.03 if i==0 else .012),g1+.392,z0-.38,x+(.03 if i==0 else .012),g1+.398,z0-.29,STEEL,.002)
+        lathe([(0,0),(.085,0),(.105,.014),(.102,.017),(.083,.005),(0,.005)],CERAM,(.31,g1+.17,z0-.015),n=36)
+def a2(): # guardado en la esquina, con funda
+    with Group((-.03,-.20,0),0):
+        carro(True);F_=mat('funda','#CDA469',.85);g0,g1=.36,1.12;z0=G+.50;v=[];f=[];N_=64;Z_=[0,.10,.22,.34,.44,.53,.585,.60]
+        for k,z in enumerate(Z_):
+            for i in range(N_):
+                a=2*math.pi*i/N_;e=.42;cx=abs(math.cos(a))**e*(1 if math.cos(a)>=0 else -1);sy=abs(math.sin(a))**e*(1 if math.sin(a)>=0 else -1)
+                t=max(0,(z-.34)/.26);w=.288*(1-.55*t**2.6)+.006*math.sin(a*11+z*3)*(1-t)*(1.4-z);l=.435*(1-.10*t**2.6)+.006*math.sin(a*9+1)*(1-t);v.append((.32+w*cx,(g0+g1)/2+l*sy,z0+z+.010*math.sin(a*5)*(k==0)))
+        for k in range(len(Z_)-1):
+            for i in range(N_):f.append((k*N_+i,k*N_+(i+1)%N_,(k+1)*N_+(i+1)%N_,(k+1)*N_+i))
+        v.append((.32,(g0+g1)/2,z0+.606));c0=len(v)-1;f+=[((len(Z_)-1)*N_+i,(len(Z_)-1)*N_+(i+1)%N_,c0) for i in range(N_)]
+        meshobj('funda',v,f,F_,True)
 def capa(n,f):
     a=set(bpy.data.objects);f()
     for o in set(bpy.data.objects)-a:

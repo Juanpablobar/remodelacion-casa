@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=13">
+<link rel="stylesheet" href="estilo.css?v=14">
 </head>
 <body>
 <canvas id="vista" tabindex="0" aria-label="Recorrido 3D. Usa las flechas o W A S D para caminar y arrastra para mirar."></canvas>
@@ -46,7 +46,7 @@
   <p><b>Ir a otro espacio:</b> botones de abajo<span class="pc"> o toca el plano</span>.</p>
   <p><b>Paredes:</b> el botón "Paredes" cambia entre muros claros y muros del color de cada paleta.</p>
   <p><b>Familia:</b> muestra u oculta a las cuatro personas.</p>
-  <p><b>Ideas:</b> abre o guarda la mesa plegable, mira el patio de noche y cambia lo que va en la pared de la sala.</p>
+  <p><b>Ideas:</b> abre o guarda la mesa plegable y el asador, mira el patio de noche y cambia lo que va en la pared de la sala.</p>
   <p><b>Plantas:</b> elige un lugar del patio y prueba plantas y flores. También puedes tocar una planta para cambiarla. El aviso para perros se basa en la lista de la ASPCA y otras fuentes; confírmalo con tu veterinario.</p>
   <p><b>Maqueta:</b> la casa vista desde arriba. Arrastra para girarla y toca un piso para entrar.</p>
   <p><b>Comparar:</b> dos paletas a la vez, con una línea que se arrastra.</p>
@@ -71,11 +71,13 @@
 
 <section id="ideas" hidden aria-label="Ideas para probar">
   <header><h2>Ideas para probar</h2><button type="button" id="i-listo">Listo</button></header>
-  <div id="i-temas" class="fila" role="group" aria-label="Qué cambiar"><button type="button" data-t="p">Muebles del patio</button><button type="button" data-t="l">Luz del patio</button><button type="button" data-t="s">Pared de la sala</button></div>
+  <div id="i-temas" class="fila" role="group" aria-label="Qué cambiar"><button type="button" data-t="p">Muebles del patio</button><button type="button" data-t="l">Luz del patio</button><button type="button" data-t="a">Asador</button><button type="button" data-t="s">Pared de la sala</button></div>
   <div class="grupo" id="g-p">
   <div id="i-p" class="fila" role="group" aria-label="Ideas para el patio"></div><p id="i-p-info" aria-live="polite"></p></div>
   <div class="grupo" id="g-l">
   <div id="i-l" class="fila" role="group" aria-label="Ideas de luz para el patio"></div><p id="i-l-info" aria-live="polite"></p><p><button type="button" id="i-noche" aria-pressed="false">Ver de noche</button></p></div>
+  <div class="grupo" id="g-a">
+  <div id="i-a" class="fila" role="group" aria-label="Asador"></div><p id="i-a-info" aria-live="polite"></p></div>
   <div class="grupo" id="g-s">
   <div id="i-s" class="fila" role="group" aria-label="Ideas para la pared de la sala"></div><p id="i-s-info" aria-live="polite"></p></div>
 </section>
@@ -87,6 +89,6 @@
 </footer>
 
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
-<script type="module" src="app.js?v=13"></script>
+<script type="module" src="app.js?v=14"></script>
 </body>
 </html>

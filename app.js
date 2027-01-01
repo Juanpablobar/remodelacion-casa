@@ -2,8 +2,8 @@
 // en los mapas luz-I.jpg / luz-P.jpg para muros y muebles grandes, y por vértice para lo demás.
 // Los colores se aplican aquí, por eso se puede cambiar de paleta al momento.
 import * as T from 'three';
-import { PALETAS, EDITABLES } from './paletas.js?v=13';
-import { crearJardin } from './jardin.js?v=13';
+import { PALETAS, EDITABLES } from './paletas.js?v=14';
+import { crearJardin } from './jardin.js?v=14';
 
 const $ = id => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -102,15 +102,18 @@ const IDEAS = { p: { vista: [2.25, 1.35, -38, -17], todas: [
   ['p2', 'Guardadas', 'La mesa baja contra la pared y las sillas se cuelgan de ganchos. Ocupa unos 10 cm y deja el patio libre.']] },
 l: { vista: [1.6, .45, -6, -6], todas: [
   ['l2', 'Luz escondida', 'Su elección: unos 10 m de tira LED bajo la jardinera, detrás de la madera, bajo el escalón y sobre la fachada. Nada cuelga ni estorba.']] },
+a: { vista: [1.75, 1.75, -139, -13], todas: [
+  ['a1', 'En uso', 'Asador de carbón con ruedas, separado de la pared. Mide unos 1.1 m con la repisa abierta y 50 cm de fondo.'],
+  ['a2', 'Guardado', 'Con la repisa abatida y su funda, pegado a la esquina. Se puede mover a donde quieran; dos ruedas llevan freno.']] },
 s: { vista: [2.5, 10.0, -90, -14], todas: [
   ['s1', 'Fotos de la familia', 'Cinco marcos para sus fotos. No ocupa piso ni junta polvo abajo. Los dibujos son de muestra.'],
   ['s2', 'Escritorio plegable', 'Cerrado sobresale 15 cm; abierto, 61. Sirve para tarea o computadora.'],
   ['s3', 'Zapatera y espejo', 'Zapatera colgada de 20 cm de fondo, espejo y ganchos para llaves, bolsas y correas.'],
   ['s4', 'Jardín de pared', 'Seis macetas en repisas de madera, con helecho y calatea, que no son tóxicas para perros. Hay que regarlas.'],
   ['', 'Nada', 'Solo las repisas de arriba, con la pared libre.']] } };
-const capas = []; let idea = { p: 'p1', l: 'l2', s: 's1', ...leer('casa-ideas') };
+const capas = []; let idea = { p: 'p1', l: 'l2', a: 'a1', s: 's1', ...leer('casa-ideas') };
 for (const k in IDEAS) if (!IDEAS[k].todas.some(t => t[0] === idea[k])) idea[k] = IDEAS[k].todas[0][0];
-const APOYOS = { p1: [[.97, 2.72, .62, .6], [.97, 3.36, .62, .6], [.36, 2.04, .6, .6], [.36, 4.05, .6, .6], [.36, 3.04, .9, 1.7]], p3: [[.86, 2.32, .8, .8], [.86, 3.4, .8, .8], [1.42, 2.3, .62, .6], [1.42, 3.42, .62, .6], [.28, 2.85, .8, 3]], p4: [[.66, 2.5, .62, .62], [.66, 3.13, .62, .62], [.66, 3.76, .62, .62]], p5: [[1, 2.85, 1.5, 2.5], [1.66, 2.25, .62, .6], [1.66, 2.85, .62, .6], [1.66, 3.45, .62, .6], [.28, 2.85, .8, 3]], s2: [[.9, 10.02, .6, .6]] };
+const APOYOS = { p1: [[.97, 2.72, .62, .6], [.97, 3.36, .62, .6], [.36, 2.04, .6, .6], [.36, 4.05, .6, .6], [.36, 3.04, .9, 1.7]], p3: [[.86, 2.32, .8, .8], [.86, 3.4, .8, .8], [1.42, 2.3, .62, .6], [1.42, 3.42, .62, .6], [.28, 2.85, .8, 3]], p4: [[.66, 2.5, .62, .62], [.66, 3.13, .62, .62], [.66, 3.76, .62, .62]], p5: [[1, 2.85, 1.5, 2.5], [1.66, 2.25, .62, .6], [1.66, 2.85, .62, .6], [1.66, 3.45, .62, .6], [.28, 2.85, .8, 3]], s2: [[.9, 10.02, .6, .6]], a1: [[.42, .85, .85, 1.4]], a2: [[.29, .55, .85, 1.15]] };
 const SOMBRAS = [[2.58, 2.44, -.15, .78, .66], [2.60, 12.0, 0, .74, .66], [1.03, .64, -.15, .66, .62], [2.74, 7.77, 0, .46, .30], [2.69, 8.03, 0, .46, .30]];
 const PARADOS = [[2.58, 2.45, .25], [2.62, 11.98, .26], [1.04, .62, .28], [2.72, 7.9, .24]]; // por aquí no se atraviesa a nadie
 async function cargar() {
@@ -158,14 +161,14 @@ async function montar(bin, luzI, luzP, plano) { // lee un .glb y lo agrega a la 
     pz.mat = m; pz.muro = MUROS[M.name]; piezas.push(pz);
     const o = new T.Mesh(g, m); o.position.fromArray(n.translation); o.scale.setScalar(n.scale[0]); raiz.add(o); o.updateMatrixWorld(true); o.matrixAutoUpdate = false;
     mallas.push(o); if (x.at >= 0) solidas.push(o); else if (x.room === 5) fuera.push(o);
-    o.userData = { cuarto: x.room, nombre: M.name, capa: x.capa }; if (x.capa) capas.push(o); if (M.name.startsWith('fam_')) familia.push(o);
+    o.userData = { cuarto: x.room, nombre: M.name, capa: x.capa }; if (x.capa) capas.push(o); if (M.name.startsWith('fam_')) { familia.push(o); o.userData.asa = M.name.startsWith('fam_D_'); }
   }
 }
 function sombras(plano) { // sombra suave bajo los pies de la familia y los muebles de las ideas
   { const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 2, 32, 32, 32); d.addColorStop(0, 'rgba(0,0,0,.62)'); d.addColorStop(.45, 'rgba(0,0,0,.34)'); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(0, 0, 64, 64);
     const m = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    for (const [x, y, z, w, h] of SOMBRAS) { const o = new T.Mesh(new T.PlaneGeometry(w, h), m); o.position.set(x, y, z + .006); raiz.add(o); familia.push(o); }
-    const s = m.clone(); s.opacity = .8; for (const k in APOYOS) for (const [x, y, w, h] of APOYOS[k]) { const o = new T.Mesh(new T.PlaneGeometry(w, h), s); o.position.set(x, y, (k[0] === 'p' ? -.15 : 0) + .005); o.userData.capa = k; raiz.add(o); capas.push(o); } }
+    for (const [x, y, z, w, h] of SOMBRAS) { const o = new T.Mesh(new T.PlaneGeometry(w, h), m); o.position.set(x, y, z + .006); o.userData.asa = x === 1.03; raiz.add(o); familia.push(o); }
+    const s = m.clone(); s.opacity = .8; for (const k in APOYOS) for (const [x, y, w, h] of APOYOS[k]) { const o = new T.Mesh(new T.PlaneGeometry(w, h), s); o.position.set(x, y, (k[0] === 's' ? 0 : -.15) + .005); o.userData.capa = k; raiz.add(o); capas.push(o); } }
   // tapas de los muros cortados (solo en la maqueta)
   { const v = [], c = [], ix = []; plano.caps.forEach(([a, b, e, f, mat]) => { const i = v.length / 3, z = CORTE - .002 - i * .0001; v.push(a, b, z, e, b, z, e, f, z, a, f, z); const k = /white|cream|terra|sagewall|tw/.test(mat) ? [.09, .085, .08] : [.3, .22, .15]; for (let q = 0; q < 4; q++) c.push(...k); ix.push(i, i + 1, i + 2, i, i + 2, i + 3); });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix);
@@ -276,9 +279,10 @@ $('b-ideas').onclick = () => {
 };
 $('i-listo').onclick = cerrarIdeas; pintarIdeas();
 function verFamilia() { // muestra u oculta a la familia y libera su lugar al caminar
-  for (const o of familia) o.visible = conFamilia; const b = $('b-familia'); b.setAttribute('aria-pressed', conFamilia); b.textContent = conFamilia ? 'Familia: sí' : 'Familia: no';
+  for (const o of familia) o.visible = conFamilia && (!o.userData.asa || idea.a === 'a1'); // quien asa solo sale con el asador en uso
+  const b = $('b-familia'); b.setAttribute('aria-pressed', conFamilia); b.textContent = conFamilia ? 'Familia: sí' : 'Familia: no';
   for (let k = 0; k < G.length; k++) { if (G[k] === 3) G[k] = 2; }
-  if (conFamilia) for (const [x, y, r] of PARADOS) for (let j = Math.floor((y - r) / .05); j <= (y + r) / .05; j++) for (let i = Math.floor((x - r) / .05); i <= (x + r) / .05; i++) if (G[j * GX + i] === 2 && Math.hypot((i + .5) * .05 - x, (j + .5) * .05 - y) < r) G[j * GX + i] = 3;
+  if (conFamilia) for (const [x, y, r] of PARADOS) if (x !== 1.04 || idea.a === 'a1') for (let j = Math.floor((y - r) / .05); j <= (y + r) / .05; j++) for (let i = Math.floor((x - r) / .05); i <= (x + r) / .05; i++) if (G[j * GX + i] === 2 && Math.hypot((i + .5) * .05 - x, (j + .5) * .05 - y) < r) G[j * GX + i] = 3;
   camino = null; if (!libre(yo.x, yo.y)) { const c = cercano(yo.x, yo.y); yo.x = (c[0] + .5) * .05; yo.y = (c[1] + .5) * .05; }
   sucio = true;
 }
