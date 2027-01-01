@@ -76,7 +76,7 @@ body.comparando #plano{display:none}
 .mezclas{display:flex;align-items:center;gap:10px;padding-left:14px}.mezclas>button{flex:none}.mezclas span{font-size:14px;font-weight:600}.mezclas .fila{padding-left:0;flex:1}
 body.jardin #abajo,body.jardin #palanca,body.jardin #plano{display:none!important}
 @media (min-width:900px) and (min-height:560px){
-  #jardin{left:auto;right:12px;top:64px;bottom:12px;width:392px;max-height:none;align-content:start;gap:12px;border-radius:14px;padding-bottom:14px}
+  #jardin{left:auto;right:12px;top:64px;bottom:12px;width:410px;scrollbar-width:thin;max-height:none;align-content:start;gap:12px;border-radius:14px;padding-bottom:14px}
   #jardin .fila{flex-wrap:wrap;overflow:visible}
   #jardin #j-lugares button{width:85px;padding:0;font-size:13px}
   #j-plantas button{width:85px;height:86px}#j-plantas button img{width:54px;height:54px}#j-plantas .nada{width:36px;height:36px}
