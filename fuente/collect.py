@@ -5,6 +5,7 @@ import numpy as np,json,pickle,time
 CAP={'persona':1e9,'perro':1e9,'perrobola':1e9,'sillon':2600,'sillon2':2600,'potted_plant_02_dirt':250,'wicker_basket_01':3000,'wicker_basket_02_base':2500,'wicker_basket_02_lid':1200,'soft':1900,'pillow':1500,'pachira_aquatica_01_leaves_d':16000,'potted_plant_02_leaves':3500,'calathea_orbifolia_01_a':4000,'calathea_orbifolia_01_b':3400,'outdoor_table_chair_set_01_chair_01':3752,'fern_02_b':2400,'fern_02_c':2300,'anthurium_botany_01_a':9000,'bed':4608,'curtain':4400,'t':900,'lathe':5000,'back':1344,'box':1e9,'potted_plant_04_plant':1800,'potted_plant_04_ground':150,'throw':1300,'pot_enamel_01_base':2000,'jug_01':3000,'wooden_bowl_01':1500}
 def lm(o):
     k=o.name.split('.')[0]
+    if o.get('capa'):return False
     if k not in('box','prism','ex','q'):return False
     d=o.dimensions;c=o.matrix_world@(sum((Vector(b) for b in o.bound_box),Vector())/8)
     if c.x<-.3 or c.x>4.1 or c.y<-.3 or c.y>17.4 or max(d)>12.5:return False
@@ -40,7 +41,7 @@ for o in objs:
     if np.linalg.det(R)<0:tl=tl.reshape(-1,3)[:,::-1].ravel()
     ms=[s.material.name if s.material else None for s in e.material_slots]
     fn=np.empty(len(m.polygons)*3,'f');m.polygons.foreach_get('normal',fn);fn=fn.reshape(-1,3)
-    OUT.append(dict(name=o.name,lm=bool(o['lm']),loc=co[li],w=w[li].astype('f'),n=n.astype('f'),ln=fn,uv=uv,tl=tl.reshape(-1,3),tp=tp,mi=mi,mats=ms))
+    OUT.append(dict(name=o.name,capa=o.get('capa',''),lm=bool(o['lm']),loc=co[li],w=w[li].astype('f'),n=n.astype('f'),ln=fn,uv=uv,tl=tl.reshape(-1,3),tp=tp,mi=mi,mats=ms))
     e.to_mesh_clear()
 print('tris',sum(len(o['tl']) for o in OUT),'V',sum(len(o['tl']) for o in OUT if not o['lm']),'LM objs',sum(o['lm'] for o in OUT))
 # asset textures

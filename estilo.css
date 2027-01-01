@@ -63,11 +63,11 @@ body.todas #paletas button{width:auto;min-width:0}body.todas #cuartos{margin-bot
 #comparador b.activa{outline:3px solid #26231f}
 #n-izq{left:14px}#n-der{right:14px}
 body.comparando #plano{display:none}
-#jardin{position:fixed;z-index:5;left:0;right:0;bottom:0;max-height:62%;overflow-y:auto;background:var(--muro);border-radius:16px 16px 0 0;padding:10px 0 max(12px,env(safe-area-inset-bottom));box-shadow:0 -6px 30px #0003;display:grid;gap:6px;transition:background .3s}
-#jardin header{display:flex;justify-content:space-between;align-items:center;padding:0 14px}
-#jardin h2{margin:0;font-size:18px;line-height:1.1}
-#jardin button{background:#0000000f;padding:0 13px;font-size:14px}
-#jardin button[aria-pressed=true],#j-listo{background:var(--gabinete)!important;color:var(--sobre)}
+:is(#jardin,#ideas){position:fixed;z-index:5;left:0;right:0;bottom:0;max-height:62%;overflow-y:auto;background:var(--muro);border-radius:16px 16px 0 0;padding:10px 0 max(12px,env(safe-area-inset-bottom));box-shadow:0 -6px 30px #0003;display:grid;gap:6px;transition:background .3s}
+:is(#jardin,#ideas) header{display:flex;justify-content:space-between;align-items:center;padding:0 14px}
+:is(#jardin,#ideas) h2{margin:0;font-size:18px;line-height:1.1}
+:is(#jardin,#ideas) button{background:#0000000f;padding:0 13px;font-size:14px}
+:is(#jardin,#ideas) button[aria-pressed=true],:is(#j-listo,#i-listo){background:var(--gabinete)!important;color:var(--sobre)}
 #j-plantas button{display:flex;flex-direction:column;align-items:center;gap:2px;width:92px;height:96px;padding:5px 4px 8px;font-size:13px;line-height:1.1;position:relative}
 #j-plantas button img,#j-plantas .nada{width:64px;height:64px;object-fit:contain;pointer-events:none}
 #j-plantas .nada{border:2px dashed #0004;border-radius:50%;width:44px;height:44px;margin:10px}
@@ -79,8 +79,8 @@ body.comparando #plano{display:none}
 .mezclas{display:flex;align-items:center;gap:10px;padding-left:14px}.mezclas>button{flex:none}.mezclas span{font-size:14px;font-weight:600}.mezclas .fila{padding-left:0;flex:1}
 body.jardin #abajo,body.jardin #palanca,body.jardin #plano{display:none!important}
 @media (min-width:900px) and (min-height:560px){
-  #jardin{left:auto;right:12px;top:64px;bottom:12px;width:410px;scrollbar-width:thin;max-height:none;align-content:start;gap:12px;border-radius:14px;padding-bottom:14px}
-  #jardin .fila{flex-wrap:wrap;overflow:visible}
+  :is(#jardin,#ideas){left:auto;right:12px;top:64px;bottom:12px;width:410px;scrollbar-width:thin;max-height:none;align-content:start;gap:12px;border-radius:14px;padding-bottom:14px}
+  :is(#jardin,#ideas) .fila{flex-wrap:wrap;overflow:visible}
   #jardin #j-lugares button{width:85px;padding:0;font-size:13px}
   #j-plantas button{width:85px;height:86px}#j-plantas button img{width:54px;height:54px}#j-plantas .nada{width:36px;height:36px}
   #j-colores{gap:5px}#j-colores button{width:31px;min-width:0;height:31px;min-height:0}#j-colores button:first-child{padding:0 9px;font-size:13px}
@@ -111,3 +111,5 @@ body.maqueta #plano,body.maqueta #palanca{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:560px){#idea{visibility:hidden;width:0;white-space:nowrap}}
 @media(max-width:560px){.opciones{gap:5px}.opciones button{font-size:13px;padding:0 9px}}
+
+#ideas h3{margin:0;padding:0 14px;font-size:15px}#ideas .grupo{display:grid;gap:6px;min-width:0}#ideas .grupo p{margin:0;padding:0 14px;font-size:14px;line-height:1.35}#ideas .grupo+.grupo{margin-top:6px}#ideas[data-de=s] #g-s{order:-1}#ideas[data-de=s] header{order:-2}#b-ideas[aria-pressed=true]{background:var(--gabinete);color:var(--sobre)}@media(max-width:560px){.opciones{max-width:236px}#b-paredes{order:1}#b-familia{order:2}#b-todas{order:3}}

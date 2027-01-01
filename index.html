@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=8">
+<link rel="stylesheet" href="estilo.css?v=9">
 </head>
 <body>
 <canvas id="vista" tabindex="0" aria-label="Recorrido 3D. Usa las flechas o W A S D para caminar y arrastra para mirar."></canvas>
@@ -46,6 +46,7 @@
   <p><b>Ir a otro espacio:</b> botones de abajo<span class="pc"> o toca el plano</span>.</p>
   <p><b>Paredes:</b> el botón "Paredes" cambia entre muros claros y muros del color de cada paleta.</p>
   <p><b>Familia:</b> muestra u oculta a las cuatro personas.</p>
+  <p><b>Ideas:</b> cambia los muebles del patio y lo que va en la pared de la sala.</p>
   <p><b>Plantas:</b> elige un lugar del patio y prueba plantas y flores. También puedes tocar una planta para cambiarla. El aviso para perros se basa en la lista de la ASPCA y otras fuentes; confírmalo con tu veterinario.</p>
   <p><b>Maqueta:</b> la casa vista desde arriba. Arrastra para girarla y toca un piso para entrar.</p>
   <p><b>Comparar:</b> dos paletas a la vez, con una línea que se arrastra.</p>
@@ -68,13 +69,21 @@
   <div class="mezclas"><button type="button" id="j-repetir">Repetir en todas</button><span>Mezclas</span><div id="j-mezclas" class="fila" role="group" aria-label="Mezclas de plantas"></div></div>
 </section>
 
+<section id="ideas" hidden aria-label="Ideas para probar">
+  <header><h2>Ideas para probar</h2><button type="button" id="i-listo">Listo</button></header>
+  <div class="grupo" id="g-p"><h3>Patio de enfrente</h3>
+  <div id="i-p" class="fila" role="group" aria-label="Ideas para el patio"></div><p id="i-p-info" aria-live="polite"></p></div>
+  <div class="grupo" id="g-s"><h3>Pared de la sala</h3>
+  <div id="i-s" class="fila" role="group" aria-label="Ideas para la pared de la sala"></div><p id="i-s-info" aria-live="polite"></p></div>
+</section>
+
 <footer id="abajo">
-  <div id="encima"><p id="idea" aria-live="polite"></p><div class="opciones"><button type="button" id="b-familia" aria-pressed="true">Familia: sí</button><button type="button" id="b-paredes" aria-pressed="false"></button><button type="button" id="b-todas" aria-expanded="false" aria-controls="paletas"></button></div></div>
+  <div id="encima"><p id="idea" aria-live="polite"></p><div class="opciones"><button type="button" id="b-ideas" aria-pressed="false">Ideas</button><button type="button" id="b-familia" aria-pressed="true">Familia: sí</button><button type="button" id="b-paredes" aria-pressed="false"></button><button type="button" id="b-todas" aria-expanded="false" aria-controls="paletas"></button></div></div>
   <div id="cuartos" class="fila"></div>
   <div id="paletas" class="fila" role="group" aria-label="Paletas de color"></div>
 </footer>
 
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

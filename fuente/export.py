@@ -27,6 +27,28 @@ def suave(b): # promedia la luz entre vecinos con la misma orientación: sin man
         d,i=cKDTree(P[ok]).query(P,k=48,distance_upper_bound=.045,workers=-1);bo=np.append(b[ok],[[0]*3],0);no=np.append(N[ok],[[0]*3],0)
         w=np.exp(-(np.minimum(d,1)/.020)**2)*np.clip(np.einsum('ijk,ik->ij',no[i],N),0,1)**2+1e-9*(d<1);s=w.sum(1);m=s>1e-8;b[m]=(np.einsum('ij,ijk->ik',w,bo[i])/np.maximum(s,1e-12)[:,None])[m];ok|=m
     return np.maximum(b,.03)
+# ideas intercambiables (capas.py): cada una se calcula en su carpeta web3_i, con VAR=i
+nC=0;RC=[];bC=[];OC={}
+for v in range(1,6):
+    d=f'../web3_{v}/'
+    if not os.path.exists(d+'bC.npy'):continue
+    R3,M3,A3,_,_=pickle.load(open(d+'prep.pkl','rb'));R3=[r for r in R3 if r.get('capa')];assert all(r['at']==-1 for r in R3);b_=np.load(d+'bC.npy');assert len(b_)==sum(len(r['p']) for r in R3)
+    us={r['mat'] for r in R3};META.update({k:x for k,x in M3.items() if k in us and k not in META});AS.update({k:x for k,x in A3.items() if k in us and k not in AS});RC+=R3;bC.append(b_);OC.update(pickle.load(open(d+'ocupa.pkl','rb')))
+def rellena(R_,b): # mezcla la luz con sus vecinos de la misma cara y da la de al lado a lo que quedó encajado en el muro
+    from scipy.spatial import cKDTree
+    o=0
+    for c in sorted({r['capa'] for r in R_}):
+        ix=[];k=0
+        for r in R_:
+            if r['capa']==c:ix.append(np.arange(k,k+len(r['p'])))
+            k+=len(r['p'])
+        ix=np.concatenate(ix);P=np.concatenate([r['p'] for r in R_ if r['capa']==c]);N=np.concatenate([r['n'] for r in R_ if r['capa']==c]);q=np.nan_to_num(b[ix]).astype('f');ok=q.max(1)>.01
+        for s0,sg,ra in((1,.07,.20),(0,.09,.30)):
+            d,i=cKDTree(P[ok]).query(P,k=64,distance_upper_bound=ra,workers=-1);bo=np.append(q[ok],[[0]*3],0);no=np.append(N[ok],[[0]*3],0)
+            w=np.exp(-(np.minimum(d,1)/sg)**2)*np.clip(np.einsum('ijk,ik->ij',no[i],N),0,1)**4+1e-9*(d<1);s=w.sum(1);m=(s>1e-8)&(ok if s0 else ~ok);q[m]=(np.einsum('ij,ijk->ik',w,bo[i])/np.maximum(s,1e-12)[:,None])[m]
+        b[ix]=q
+    return np.maximum(b,.02)
+if RC:bC=rellena(RC,np.concatenate(bC));nC=len(bC);R=R+RC
 hexes=[]
 # tarja: acero satinado claro (el espejo del acero normal la dejaba negra)
 for r in list(R):
@@ -102,7 +124,7 @@ a=re.sub(r"def paper.*?\n    .*\n",'def paper(w,h,c):\n    return Image.new("RGB
 a=a.replace("CR=(240,231,215);T=(190,112,78);S=(139,152,122);D=(62,58,52);O=(214,168,110);P=(222,190,165)","CR=(0,0,0);T=(1,1,1);S=(2,2,2);D=(3,3,3);O=(4,4,4);P=(5,5,5)").replace('(104,120,92)','(6,6,6)').replace('(226,214,194)','(7,7,7)').replace('(188,160,136)','(5,5,5)').replace('(178,128,104)','(1,1,1)').replace('(150,158,132)','(2,2,2)').replace("im.save('tex/rug.png')","im.split()[0].resize((im.width*3//4,im.height*3//4),Image.NEAREST).save('OUT/rug.png')").replace('OUT',S+'t')
 exec(compile(a,'art','exec'),{})
 import glob as gl
-for n in('art1','art2','art3','art4','rug'):print(n,sorted(set(np.asarray(Image.open(S+f't/{n}.png')).ravel())))
+for n in('art1','art2','art3','art4'):print(n,sorted(set(np.asarray(Image.open(S+f't/{n}.png')).ravel())))
 # lightmaps
 MX=dict(I=4.,P=6.,V=6.)
 def dil(x,m,n=6):
@@ -144,51 +166,63 @@ for w in('I','P'):
         for e in(1,2):
             x[Y-2:Y+h_+2,X-e]=x[Y-2:Y+h_+2,X];x[Y-2:Y+h_+2,X+w_-1+e]=x[Y-2:Y+h_+2,X+w_-1]
     print(w,'cover',m.mean(),'clip',(x[m]>MX[w]).mean());Image.fromarray(enc(x,MX[w],WP if w=='P' else WB)[::-1]).save(S+f'luz-{w}.jpg',quality=90,subsampling=0)
-bV=np.load('bV.npy');bV=np.concatenate([bV,suave(np.load('../web2/bF.npy'))]) if nF else bV;assert len(bV)==sum(len(r['p']) for r in R if r['at']==-1);bV=np.nan_to_num(bV);# alambres del escurridor: sus puntas quedan dentro del aro sin luz; toman la del vértice iluminado más cercano
+bV=np.load('bV.npy');bV=np.concatenate([bV,suave(np.load('../web2/bF.npy'))]) if nF else bV;bV=np.concatenate([bV,bC]) if nC else bV;assert len(bV)==sum(len(r['p']) for r in R if r['at']==-1);bV=np.nan_to_num(bV);# alambres del escurridor: sus puntas quedan dentro del aro sin luz; toman la del vértice iluminado más cercano
 from scipy.spatial import cKDTree as _K
 _P=np.concatenate([r['p'] for r in R if r['at']==-1]);_i=np.nonzero(((_P>[3.255,13.82,.90])&(_P<[3.725,14.17,1.16])).all(1))[0];_l=bV[_i].max(1)>.05
 _d,_j=_K(_P[_i[_l]]).query(_P[_i[~_l]],k=6);bV[_i[~_l]]=bV[_i[_l]][_j].mean(1)*.7
 print('V zero frac',(bV.max(1)<1e-4).mean(),bV.mean())
 # glb
-J=dict(asset=dict(version='2.0',generator='casa'),extensionsUsed=['KHR_mesh_quantization'],extensionsRequired=['KHR_mesh_quantization'],scene=0,scenes=[dict(nodes=[0])],nodes=[dict(name='casa',rotation=[-math.sqrt(.5),0,0,math.sqrt(.5)],children=[])],meshes=[],materials=[],accessors=[],bufferViews=[]);B=bytearray();mid={}
-def add(a,ct,ty,norm=False,tgt=34962,mm=None):
-    while len(B)%4:B.append(0)
-    st=a.strides[0] if a.ndim>1 else a.itemsize;v=dict(buffer=0,byteOffset=len(B),byteLength=a.nbytes,target=tgt)
-    if tgt==34962:v['byteStride']=st
-    J['bufferViews'].append(v);B.extend(a.tobytes());c=dict(bufferView=len(J['bufferViews'])-1,componentType=ct,count=len(a),type=ty)
-    if norm:c['normalized']=True
-    if mm:c['min'],c['max']=mm
-    J['accessors'].append(c);return len(J['accessors'])-1
-def lin(h):return [float(x) for x in s2l([int(h[i:i+2],16)/255 for i in(1,3,5)])]
-mn_is=lambda r:r['mat'] in('jar','glass','water')
 vo=0
-for r in R:
-    irr=None
-    if r['at']==-1:irr=bV[vo:vo+len(r['p'])];vo+=len(r['p'])
-    if mn_is(r):irr=np.full((len(r['p']),3),.6)
-    if r['room']==5:irr=np.repeat((.45+.5*np.clip(r['n'][:,2],0,1)+.3*abs(r['n'][:,1]))[:,None],3,1)
-    mn=r['mat']
-    if mn not in mid:
-        mid[mn]=len(J['materials']);d=MATS[mn];J['materials'].append(dict(name=mn,pbrMetallicRoughness=dict(baseColorFactor=[*[min(1,x*d.get('k',1)) for x in lin(d['c'])],1],metallicFactor=d.get('m',0),roughnessFactor=d['r']),extras=d))
-    if r['at']==-1 and r['room']!=5 and 'p' in r: # quita caras interiores que nunca reciben luz ni se ven
-        z=irr.max(1)<.004;keep=~z[r['t']].all(1) if MATS[mn].get('e') is None else np.ones(len(r['t']),bool)
-        if keep.sum()>3 and mn not in('soil',):
-            t=r['t'][keep];us_=np.unique(t);mp=np.full(len(z),-1);mp[us_]=np.arange(len(us_));r=dict(r,p=r['p'][us_],n=r['n'][us_],u=r['u'][us_],l=r['l'][us_],t=mp[t].astype('i4'));irr=irr[us_]
-    p=r['p'];lo=p.min(0);sc=float((p.max(0)-lo).max()) or 1;n=len(p);q=np.zeros((n,4),'<u2');q[:,:3]=np.round((p-lo)/sc*65535)
-    nn=np.zeros((n,4),'i1');nn[:,:3]=np.round(r['n']*127);at=dict(POSITION=add(q,5123,'VEC3',True,mm=([0,0,0],[int(x) for x in q[:,:3].max(0)])),NORMAL=add(nn,5120,'VEC3',True))
-    ex=dict(room=r['room'],at=r['at'])
-    if 'tex' in MATS[mn] or 'art' in MATS[mn]:
-        rp=np.array(MATS[mn].get('rep',[1,1]));u=r['u']/rp;ul=np.floor(u.min(0));us=float((u-ul).max()) or 1;at['TEXCOORD_0']=add(np.round((u-ul)/us*65535).astype('<u2'),5123,'VEC2',True);ex['uv']=[us,*[float(x)%1 for x in ul]]
-    if r['at']>=0:at['TEXCOORD_1']=add(np.round(r['l']*65535).astype('<u2'),5123,'VEC2',True)
-    if irr is not None:
-        c=np.full((n,4),255,'u1');c[:,:3]=enc(irr,MX['V'],WP if r['room'] in(3,5) else WB);at['COLOR_0']=add(c,5121,'VEC4',True)
-    t=r['t'].ravel();ix=add(t.astype('<u2') if n<65536 else t.astype('<u4'),5123 if n<65536 else 5125,'SCALAR',tgt=34963)
-    J['meshes'].append(dict(primitives=[dict(attributes=at,indices=ix,material=mid[mn])],extras=ex));J['nodes'].append(dict(mesh=len(J['meshes'])-1,translation=[float(x) for x in lo],scale=[sc]*3));J['nodes'][0]['children'].append(len(J['nodes'])-1)
-J['buffers']=[dict(byteLength=len(B))]
-js=json.dumps(J,separators=(',',':')).encode();js+=b' '*(-len(js)%4);B+=b'\0'*(-len(B)%4)
-open(S+'casa.glb','wb').write(struct.pack('<4sII',b'glTF',2,28+len(js)+len(B))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(B),b'BIN\0')+B)
+for dest,Rs_ in(("casa.glb",[r for r in R if not r.get("capa")]),("capas.glb",[r for r in R if r.get("capa")])): # las ideas van aparte para que la casa abra igual de rápido
+    J=dict(asset=dict(version='2.0',generator='casa'),extensionsUsed=['KHR_mesh_quantization'],extensionsRequired=['KHR_mesh_quantization'],scene=0,scenes=[dict(nodes=[0])],nodes=[dict(name='casa',rotation=[-math.sqrt(.5),0,0,math.sqrt(.5)],children=[])],meshes=[],materials=[],accessors=[],bufferViews=[]);B=bytearray();mid={}
+    def add(a,ct,ty,norm=False,tgt=34962,mm=None):
+        while len(B)%4:B.append(0)
+        st=a.strides[0] if a.ndim>1 else a.itemsize;v=dict(buffer=0,byteOffset=len(B),byteLength=a.nbytes,target=tgt)
+        if tgt==34962:v['byteStride']=st
+        J['bufferViews'].append(v);B.extend(a.tobytes());c=dict(bufferView=len(J['bufferViews'])-1,componentType=ct,count=len(a),type=ty)
+        if norm:c['normalized']=True
+        if mm:c['min'],c['max']=mm
+        J['accessors'].append(c);return len(J['accessors'])-1
+    def lin(h):return [float(x) for x in s2l([int(h[i:i+2],16)/255 for i in(1,3,5)])]
+    mn_is=lambda r:r['mat'] in('jar','glass','water')
+    for r in Rs_:
+        irr=None
+        if r['at']==-1:irr=bV[vo:vo+len(r['p'])];vo+=len(r['p'])
+        if mn_is(r):irr=np.full((len(r['p']),3),.6)
+        if r['room']==5:irr=np.repeat((.45+.5*np.clip(r['n'][:,2],0,1)+.3*abs(r['n'][:,1]))[:,None],3,1)
+        mn=r['mat']
+        if mn not in mid:
+            mid[mn]=len(J['materials']);d=MATS[mn];J['materials'].append(dict(name=mn,pbrMetallicRoughness=dict(baseColorFactor=[*[min(1,x*d.get('k',1)) for x in lin(d['c'])],1],metallicFactor=d.get('m',0),roughnessFactor=d['r']),extras=d))
+        if r['at']==-1 and r['room']!=5 and 'p' in r: # quita caras interiores que nunca reciben luz ni se ven
+            z=irr.max(1)<.004;keep=~z[r['t']].all(1) if MATS[mn].get('e') is None else np.ones(len(r['t']),bool)
+            if keep.sum()>3 and mn not in('soil',):
+                t=r['t'][keep];us_=np.unique(t);mp=np.full(len(z),-1);mp[us_]=np.arange(len(us_));r=dict(r,p=r['p'][us_],n=r['n'][us_],u=r['u'][us_],l=r['l'][us_],t=mp[t].astype('i4'));irr=irr[us_]
+        if r.get('capa'): # las capas vienen con los vértices sueltos: se sueldan los iguales
+            _,i_,v_=np.unique(np.round(np.concatenate([r['p']*5000,r['n']*100,r['u']*2000],1)).astype('i4'),axis=0,return_index=True,return_inverse=True);t=v_.ravel()[r['t']];t=t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])]
+            r=dict(r,p=r['p'][i_],n=r['n'][i_],u=r['u'][i_],l=r['l'][i_],t=t.astype('i4'));irr=irr[i_]
+        p=r['p'];lo=p.min(0);sc=float((p.max(0)-lo).max()) or 1;n=len(p);q=np.zeros((n,4),'<u2');q[:,:3]=np.round((p-lo)/sc*65535)
+        nn=np.zeros((n,4),'i1');nn[:,:3]=np.round(r['n']*127);at=dict(POSITION=add(q,5123,'VEC3',True,mm=([0,0,0],[int(x) for x in q[:,:3].max(0)])),NORMAL=add(nn,5120,'VEC3',True))
+        ex=dict(room=r['room'],at=r['at'])
+        if r.get('capa'):ex['capa']=r['capa']
+        if 'tex' in MATS[mn] or 'art' in MATS[mn]:
+            rp=np.array(MATS[mn].get('rep',[1,1]));u=r['u']/rp;ul=np.floor(u.min(0));us=float((u-ul).max()) or 1;at['TEXCOORD_0']=add(np.round((u-ul)/us*65535).astype('<u2'),5123,'VEC2',True);ex['uv']=[us,*[float(x)%1 for x in ul]]
+        if r['at']>=0:at['TEXCOORD_1']=add(np.round(r['l']*65535).astype('<u2'),5123,'VEC2',True)
+        if irr is not None:
+            c=np.full((n,4),255,'u1');c[:,:3]=enc(irr,MX['V'],WP if r['room'] in(3,5) else WB);at['COLOR_0']=add(c,5121,'VEC4',True)
+        t=r['t'].ravel();ix=add(t.astype('<u2') if n<65536 else t.astype('<u4'),5123 if n<65536 else 5125,'SCALAR',tgt=34963)
+        J['meshes'].append(dict(primitives=[dict(attributes=at,indices=ix,material=mid[mn])],extras=ex));J['nodes'].append(dict(mesh=len(J['meshes'])-1,translation=[float(x) for x in lo],scale=[sc]*3));J['nodes'][0]['children'].append(len(J['nodes'])-1)
+    J['buffers']=[dict(byteLength=len(B))]
+    js=json.dumps(J,separators=(',',':')).encode();js+=b' '*(-len(js)%4);B+=b'\0'*(-len(B)%4)
+    open(S+dest,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(js)+len(B))+struct.pack('<I4s',len(js),b'JSON')+js+struct.pack('<I4s',len(B),b'BIN\0')+B)
 w=np.load('walk.npy');o=np.load('occ.npy')
 g=[''.join('2' if w[y,x] else '1' if o[y,x] else '0' for x in range(w.shape[1])) for y in range(w.shape[0])]
-json.dump(dict(cell=.05,grid=g,caps=caps,max=MX),open(S+'plano.json','w'),separators=(',',':'))
+def ancho(o):
+    D=o.copy()
+    for dy in range(-3,4):
+        for dx in range(-3,4):
+            if dx*dx+dy*dy<=10:D|=np.roll(np.roll(o,dy,0),dx,1)
+    return D
+pies={k:[[int(i) for i in np.nonzero((ancho(v)&w).ravel())[0]],[int(i) for i in np.nonzero((v&~o).ravel())[0]]] for k,v in OC.items()}
+json.dump(dict(cell=.05,grid=g,caps=caps,max=MX,capas=pies),open(S+'plano.json','w'),separators=(',',':'))
 ns={};i=src.index('BASEC=');exec(src[i:src.index('if PAL:',i)],ns);json.dump(ns['PALS'],open('pals.json','w'));print(BASEC);print(ns['PALS'])
 os.system('du -sh site site/t; ls -la site')

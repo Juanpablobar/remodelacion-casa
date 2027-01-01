@@ -2,8 +2,8 @@
 // en los mapas luz-I.jpg / luz-P.jpg para muros y muebles grandes, y por vértice para lo demás.
 // Los colores se aplican aquí, por eso se puede cambiar de paleta al momento.
 import * as T from 'three';
-import { PALETAS, EDITABLES } from './paletas.js?v=8';
-import { crearJardin } from './jardin.js?v=8';
+import { PALETAS, EDITABLES } from './paletas.js?v=9';
+import { crearJardin } from './jardin.js?v=9';
 
 const $ = id => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -79,11 +79,33 @@ const piezas = []; // {mat, k, papel, fijo, arte}
 const mallas = [], solidas = [], fuera = [], cuartosMat = [[], [], [], [], [], []];
 const color = new T.Color();
 
-const SOMBRAS = [[2.58, 2.44, -.15, .78, .66], [2.60, 12.0, 0, .74, .66], [1.03, .64, -.15, .66, .62], [2.74, 7.77, .016, .46, .30], [2.69, 8.03, .016, .46, .30]];
+// ideas intercambiables: la pared de la sala y el patio
+const IDEAS = { p: { vista: [2.25, 1.35, -38, -17], todas: [
+  ['p1', 'Mesa y sillas plegables', 'Mesa de pared de 1.36 × 0.60 m con 4 sillas que se cierran. Abierta, ocupa 1.3 m desde la pared, contando las sillas.'],
+  ['p2', 'Las mismas, guardadas', 'La mesa baja contra la pared y las sillas se cuelgan de ganchos. Ocupa unos 10 cm y deja el patio libre.'],
+  ['p3', 'Banca y mesitas redondas', 'Banca fija a la pared, dos mesas plegables de 60 cm y 2 sillas. Las mesas se mueven a donde haga falta.'],
+  ['p4', 'Barra con bancos', 'Barra de pared de 1.86 m y 38 cm de fondo, con 3 bancos. La que menos espacio pide en uso.'],
+  ['p5', 'Mesa grande de antes', 'Mesa fija de 1.90 m, banca y 3 sillas. Caben 7, pero ocupa 1.9 m de ancho todo el tiempo.']] },
+s: { vista: [2.5, 10.0, -90, -14], todas: [
+  ['s1', 'Fotos de la familia', 'Cinco marcos para sus fotos. No ocupa piso ni junta polvo abajo. Los dibujos son de muestra.'],
+  ['s2', 'Escritorio plegable', 'Cerrado sobresale 15 cm; abierto, 61. Sirve para tarea o computadora.'],
+  ['s3', 'Zapatera y espejo', 'Zapatera colgada de 20 cm de fondo, espejo y ganchos para llaves, bolsas y correas.'],
+  ['s4', 'Jardín de pared', 'Seis macetas en repisas de madera, con helecho y calatea, que no son tóxicas para perros. Hay que regarlas.'],
+  ['', 'Nada', 'Solo las repisas de arriba, con la pared libre.']] } };
+const capas = []; let idea = { p: 'p1', s: 's1', ...leer('casa-ideas') };
+for (const k in IDEAS) if (!IDEAS[k].todas.some(t => t[0] === idea[k])) idea[k] = IDEAS[k].todas[0][0];
+const APOYOS = { p1: [[.97, 2.72, .62, .6], [.97, 3.36, .62, .6], [.36, 2.04, .6, .6], [.36, 4.05, .6, .6], [.36, 3.04, .9, 1.7]], p3: [[.86, 2.32, .8, .8], [.86, 3.4, .8, .8], [1.42, 2.3, .62, .6], [1.42, 3.42, .62, .6], [.28, 2.85, .8, 3]], p4: [[.66, 2.5, .62, .62], [.66, 3.13, .62, .62], [.66, 3.76, .62, .62]], p5: [[1, 2.85, 1.5, 2.5], [1.66, 2.25, .62, .6], [1.66, 2.85, .62, .6], [1.66, 3.45, .62, .6], [.28, 2.85, .8, 3]], s2: [[.9, 10.02, .6, .6]] };
+const SOMBRAS = [[2.58, 2.44, -.15, .78, .66], [2.60, 12.0, 0, .74, .66], [1.03, .64, -.15, .66, .62], [2.74, 7.77, 0, .46, .30], [2.69, 8.03, 0, .46, .30]];
 const PARADOS = [[2.58, 2.45, .25], [2.62, 11.98, .26], [1.04, .62, .28], [2.72, 7.9, .24]]; // por aquí no se atraviesa a nadie
 async function cargar() {
+  raiz = new T.Group(); raiz.rotation.x = -Math.PI / 2; escena.add(raiz);
   const [bin, plano, luzI, luzP] = await Promise.all([bajar('casa.glb'), bajar('plano.json').then(b => JSON.parse(new TextDecoder().decode(b))), textura('luz-I.jpg', 1), textura('luz-P.jpg', 1)]);
   for (const t of [luzI, luzP]) t.flipY = true;
+  armar = b => montar(b, luzI, luzP, plano); await armar(bin);
+  sombras(plano); return plano;
+}
+let armar;
+async function montar(bin, luzI, luzP, plano) { // lee un .glb y lo agrega a la casa
   const dv = new DataView(bin), nj = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 20, nj))), base = 28 + nj;
   const nombres = [...new Set(J.materials.map(m => m.extras.tex).filter(Boolean))], tex = {};
   await Promise.all(nombres.map(async n => { tex[n] = await textura('t/' + n); }));
@@ -99,7 +121,6 @@ async function cargar() {
     const arr = new C(bin, base + v.byteOffset, v.byteLength / C.BYTES_PER_ELEMENT);
     return st === N[a.type] ? new T.BufferAttribute(arr, st, !!a.normalized) : new T.InterleavedBufferAttribute(new T.InterleavedBuffer(arr, st), N[a.type], 0, !!a.normalized);
   };
-  raiz = new T.Group(); raiz.rotation.x = -Math.PI / 2; escena.add(raiz);
   for (const n of J.nodes.slice(1)) {
     const me = J.meshes[n.mesh], p = me.primitives[0], M = J.materials[p.material], d = M.extras, x = me.extras, A = p.attributes, g = new T.BufferGeometry();
     g.setAttribute('position', attr(A.POSITION)); g.setAttribute('normal', attr(A.NORMAL)); g.setIndex(attr(p.indices));
@@ -121,17 +142,18 @@ async function cargar() {
     pz.mat = m; pz.muro = MUROS[M.name]; piezas.push(pz);
     const o = new T.Mesh(g, m); o.position.fromArray(n.translation); o.scale.setScalar(n.scale[0]); raiz.add(o); o.updateMatrixWorld(true); o.matrixAutoUpdate = false;
     mallas.push(o); if (x.at >= 0) solidas.push(o); else if (x.room === 5) fuera.push(o);
-    o.userData = { cuarto: x.room, nombre: M.name }; if (M.name.startsWith('fam_')) familia.push(o);
+    o.userData = { cuarto: x.room, nombre: M.name, capa: x.capa }; if (x.capa) capas.push(o); if (M.name.startsWith('fam_')) familia.push(o);
   }
-  // sombra suave bajo los pies de la familia
+}
+function sombras(plano) { // sombra suave bajo los pies de la familia y los muebles de las ideas
   { const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 2, 32, 32, 32); d.addColorStop(0, 'rgba(0,0,0,.62)'); d.addColorStop(.45, 'rgba(0,0,0,.34)'); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(0, 0, 64, 64);
     const m = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    for (const [x, y, z, w, h] of SOMBRAS) { const o = new T.Mesh(new T.PlaneGeometry(w, h), m); o.position.set(x, y, z + .006); raiz.add(o); familia.push(o); } }
+    for (const [x, y, z, w, h] of SOMBRAS) { const o = new T.Mesh(new T.PlaneGeometry(w, h), m); o.position.set(x, y, z + .006); raiz.add(o); familia.push(o); }
+    const s = m.clone(); s.opacity = .8; for (const k in APOYOS) for (const [x, y, w, h] of APOYOS[k]) { const o = new T.Mesh(new T.PlaneGeometry(w, h), s); o.position.set(x, y, (k[0] === 'p' ? -.15 : 0) + .005); o.userData.capa = k; raiz.add(o); capas.push(o); } }
   // tapas de los muros cortados (solo en la maqueta)
   { const v = [], c = [], ix = []; plano.caps.forEach(([a, b, e, f, mat]) => { const i = v.length / 3, z = CORTE - .002 - i * .0001; v.push(a, b, z, e, b, z, e, f, z, a, f, z); const k = /white|cream|terra|sagewall|tw/.test(mat) ? [.09, .085, .08] : [.3, .22, .15]; for (let q = 0; q < 4; q++) c.push(...k); ix.push(i, i + 1, i + 2, i, i + 2, i + 3); });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix);
     tapas = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })); tapas.visible = false; raiz.add(tapas); }
-  return plano;
 }
 
 // ---------- paletas
@@ -204,6 +226,26 @@ $('b-paredes').onclick = () => {
   conColor = !conColor; guardar('casa-paredes', conColor); paredes(); pintada = null; sucio = true; colaReflejos = [0, 1, 2, 3, 4];
   lista.forEach((p, i) => { $('paletas').children[i].firstChild.innerHTML = muestra(p.c); });
 }; paredes();
+function verIdeas() { // muestra las ideas elegidas y marca lo que ocupan en el piso
+  for (const o of capas) o.visible = o.userData.capa === idea[o.userData.capa[0]];
+  for (let k = 0; k < G.length; k++) { if (G[k] === 4) G[k] = 2; if (G[k] === 5) G[k] = 0; }
+  for (const k in idea) { const c = plano.capas[idea[k]]; if (c) { for (const i of c[1]) if (G[i] === 0) G[i] = 5; for (const i of c[0]) if (G[i] === 2 || G[i] === 3) G[i] = 4; } }
+  fondoPlano = null; verFamilia();
+}
+function pintarIdeas() {
+  for (const k in IDEAS) { [...$('i-' + k).children].forEach((b, i) => b.setAttribute('aria-pressed', IDEAS[k].todas[i][0] === idea[k])); $('i-' + k + '-info').textContent = IDEAS[k].todas.find(t => t[0] === idea[k])[2]; }
+}
+function cerrarIdeas() { $('ideas').hidden = true; document.body.classList.remove('jardin'); $('b-ideas').setAttribute('aria-pressed', false); sucio = true; }
+for (const k in IDEAS) {
+  $('i-' + k).innerHTML = IDEAS[k].todas.map(t => `<button type="button" data-i="${t[0]}">${t[1]}</button>`).join('');
+  $('i-' + k).onclick = e => { const b = e.target.closest('button'); if (!b) return; idea[k] = b.dataset.i; guardar('casa-ideas', idea); verIdeas(); pintarIdeas(); b.scrollIntoView({ inline: 'center', block: 'nearest' }); colaReflejos = [0, 3]; mirar(IDEAS[k].vista); };
+}
+$('b-ideas').onclick = () => {
+  if (!$('ideas').hidden) return cerrarIdeas();
+  const k = yo.y > 5.5 ? 's' : 'p'; jardin?.cerrar(); $('ayuda').hidden = $('editor').hidden = true; if (comparando) $('b-comparar').click();
+  $('ideas').hidden = false; $('ideas').dataset.de = k; document.body.classList.add('jardin'); $('b-ideas').setAttribute('aria-pressed', true); pintarIdeas(); mirar(IDEAS[k].vista);
+};
+$('i-listo').onclick = cerrarIdeas; pintarIdeas();
 function verFamilia() { // muestra u oculta a la familia y libera su lugar al caminar
   for (const o of familia) o.visible = conFamilia; const b = $('b-familia'); b.setAttribute('aria-pressed', conFamilia); b.textContent = conFamilia ? 'Familia: sí' : 'Familia: no';
   for (let k = 0; k < G.length; k++) { if (G[k] === 3) G[k] = 2; }
@@ -272,7 +314,7 @@ function ruta(cx, cy) { // camino más corto evitando muebles
 const teclas = new Set(), pal = { x: 0, y: 0 };
 const MOV = { KeyW: 1, ArrowUp: 1, KeyS: 1, ArrowDown: 1, KeyA: 1, KeyD: 1, ArrowLeft: 1, ArrowRight: 1, KeyQ: 1, KeyE: 1 };
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { $('ayuda').hidden = $('editor').hidden = true; if (jardin?.abierto()) jardin.cerrar(); return; }
+  if (e.key === 'Escape') { $('ayuda').hidden = $('editor').hidden = true; if (jardin?.abierto()) jardin.cerrar(); if (!$('ideas').hidden) cerrarIdeas(); return; }
   if (!MOV[e.code] || e.ctrlKey || e.metaKey || e.altKey || /INPUT/.test(e.target.tagName) || e.target.id === 'divisor') return;
   e.preventDefault(); teclas.add(e.code); camino = null; sucio = true;
 });
@@ -294,7 +336,7 @@ function verMaqueta(v) {
   R.clippingPlanes = v ? [new T.Plane(new T.Vector3(0, -1, 0), CORTE)] : []; tapas.visible = v; for (const o of fuera) o.visible = !v; sucio = true;
   if (v) { orb.a = innerWidth > innerHeight ? 68 : 0; orb.b = 56; orb.zoom = 1; }
 }
-$('b-maqueta').onclick = () => { jardin?.cerrar(); verMaqueta(modo !== 'maqueta'); };
+$('b-maqueta').onclick = () => { jardin?.cerrar(); cerrarIdeas(); verMaqueta(modo !== 'maqueta'); };
 
 // ---------- mirar y tocar
 let arrastre = null; const dedos = new Map(); let pellizco = 0;
@@ -333,7 +375,7 @@ function tocar(px, py) {
 
 // ---------- comparar
 $('b-comparar').onclick = () => {
-  jardin?.cerrar();
+  jardin?.cerrar(); cerrarIdeas();
   comparando = !comparando; document.body.classList.toggle('comparando', comparando); $('comparador').hidden = !comparando; $('b-comparar').setAttribute('aria-pressed', comparando); lado = comparando ? 'B' : 'A';
   if (comparando && paletaB === paletaA) paletaB = (paletaA + 1) % PALETAS.length; pintada = null; sucio = true; pintarInterfaz();
 };
@@ -341,14 +383,14 @@ $('n-izq').onclick = () => { lado = 'A'; pintarInterfaz(); }; $('n-der').onclick
 { const d = $('divisor'), pon = v => { corte = Math.min(.95, Math.max(.05, v)); d.style.left = corte * 100 + '%'; d.setAttribute('aria-valuenow', Math.round(corte * 100)); sucio = true; }; let on = false;
   d.addEventListener('pointerdown', e => { on = true; d.setPointerCapture(e.pointerId); }); d.addEventListener('pointermove', e => { if (on) pon(e.clientX / innerWidth); }); for (const t of ['pointerup', 'pointercancel']) d.addEventListener(t, () => { on = false; });
   d.addEventListener('keydown', e => { const k = { ArrowLeft: -.03, ArrowRight: .03 }[e.key]; if (k) { e.preventDefault(); pon(corte + k); } }); }
-$('b-ayuda').onclick = () => { jardin?.cerrar(); const a = $('ayuda'); a.hidden = !a.hidden; $('b-ayuda').setAttribute('aria-expanded', !a.hidden); if (!a.hidden) $('editor').hidden = true; };
+$('b-ayuda').onclick = () => { jardin?.cerrar(); cerrarIdeas(); const a = $('ayuda'); a.hidden = !a.hidden; $('b-ayuda').setAttribute('aria-expanded', !a.hidden); if (!a.hidden) $('editor').hidden = true; };
 document.querySelectorAll('.cerrar').forEach(b => { b.onclick = () => { b.closest('.panel').hidden = true; $('b-ayuda').setAttribute('aria-expanded', false); }; });
 
 // ---------- plano chico
 let fondoPlano;
 function dibujarPlano() {
   if (!G) return; const c = $('plano'), g = c.getContext('2d'), k = c.width / GX, p = lista[paletaA].c;
-  if (fondoPlano?.p !== p) { const f = Object.assign(document.createElement('canvas'), { width: GX, height: GY }), h = f.getContext('2d'); for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) { const v = G[j * GX + i]; if (v === 1) { h.fillStyle = p[4]; h.fillRect(i, GY - 1 - j, 1, 1); } } f.p = p; fondoPlano = f; }
+  if (fondoPlano?.p !== p) { const f = Object.assign(document.createElement('canvas'), { width: GX, height: GY }), h = f.getContext('2d'); for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) { const v = G[j * GX + i]; if (v === 1 || v === 5) { h.fillStyle = p[4]; h.fillRect(i, GY - 1 - j, 1, 1); } } f.p = p; fondoPlano = f; }
   g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.globalAlpha = .55; g.drawImage(fondoPlano, 0, 0, c.width, c.height); g.globalAlpha = 1;
   const x = yo.x / .05 * k, y = c.height - yo.y / .05 * k, a = yo.a * Math.PI / 180;
   g.fillStyle = '#26231f'; g.globalAlpha = .22; g.beginPath(); g.moveTo(x, y); g.arc(x, y, 44, a - Math.PI / 2 - .55, a - Math.PI / 2 + .55); g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
@@ -362,7 +404,7 @@ function medir() { ancho = innerWidth; alto = innerHeight; R.setPixelRatio(nitid
 addEventListener('resize', medir);
 function camara() {
   const as = ancho / alto, r = Math.PI / 180;
-  const tapa = document.body.classList.contains('jardin') ? $('jardin') : null, angosto = tapa && tapa.offsetWidth > ancho * .8;
+  const tapa = document.body.classList.contains('jardin') ? ($('ideas').hidden ? $('jardin') : $('ideas')) : null, angosto = tapa && tapa.offsetWidth > ancho * .8;
   cam.fov = as > 1 ? Math.min(60, 2 * Math.atan(Math.tan(37 * r) / as) / r + 6) : 70; cam.zoom = modo === 'maqueta' ? 1 : zoom;
   if (modo === 'maqueta') {
     const a = orb.a * r, b = orb.b * r, d = (as > 1 ? 14.2 : 13 / Math.max(as, .42) * .62) / orb.zoom; cam.fov = 45; const cx = orb.x, cz = -orb.y;
@@ -394,14 +436,15 @@ function cuadro(t) {
 
 // ---------- arranque
 try {
-  plano = await cargar(); GY = plano.grid.length; GX = plano.grid[0].length; G = Uint8Array.from(plano.grid.join(''), Number); verFamilia();
+  plano = await cargar(); GY = plano.grid.length; GX = plano.grid[0].length; G = Uint8Array.from(plano.grid.join(''), Number); verIdeas();
   medir(); pmrem = new T.PMREMGenerator(R); const g = leer('casa-elegida'); paletaA = Math.max(0, g === 10 ? TUYA : Number.isInteger(g) ? (lista[g] ? g : 0) : lista.findIndex(p => p.id === g)); // antes se guardaba el número if (paletaA === 1) paletaB = 0;
   const h = window.claude?.hot, inicio = d => { if (d?.yo) { Object.assign(yo, d.yo); if (lista[d.p]) paletaA = d.p; } };
   if (h?.ready) await h.ready(inicio); h?.snapshot?.(() => ({ yo: { ...yo }, p: paletaA }));
   if (!libre(yo.x, yo.y)) ir(1);
   pintar(lista[paletaA].c); for (let i = 0; i < 5; i++) reflejo(i);
   pintarInterfaz(); requestAnimationFrame(t => { antes = t; cuadro(t); $('carga').classList.add('fuera'); setTimeout(() => { $('carga').hidden = true; }, 700); });
-  crearJardin({ bajar, textura, conLuz, raiz, reflejos: cuartosMat[3], redibujar: () => { sucio = true; }, mirar, guardar, leer, alAbrir: () => { $('ayuda').hidden = $('editor').hidden = true; if (comparando) $('b-comparar').click(); } })
+  crearJardin({ bajar, textura, conLuz, raiz, reflejos: cuartosMat[3], redibujar: () => { sucio = true; }, mirar, guardar, leer, alAbrir: () => { cerrarIdeas(); $('ayuda').hidden = $('editor').hidden = true; if (comparando) $('b-comparar').click(); } })
+    .then(async j => { await bajar('capas.glb').then(b => armar(b)).then(() => { pintada = null; verIdeas(); colaReflejos.push(0); }).catch(e => { console.error(e); $('b-ideas').hidden = true; }); return j; })
     .then(j => { jardin = casa.jardin = j; colaReflejos.push(3); }).catch(e => { console.error(e); $('b-plantas').hidden = true; });
   window.casa = { yo, orb, ir, elegir, verMaqueta, lista, R, medir }; // para pruebas
 } catch (e) {

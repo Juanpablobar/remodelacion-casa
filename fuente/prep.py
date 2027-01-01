@@ -1,6 +1,22 @@
 import pickle,numpy as np,math,json,collections
 OUT,META,AS=pickle.load(open('geo.pkl','rb'))
 W=3.8
+def densa(o,L=.10):
+    # parte los triángulos grandes: la luz de las capas va por vértice
+    t=o['tl'];A={k:o[k][t] for k in('w','n','loc')};A['uv']=o['uv'][t] if o['uv'] is not None else None;tp,mi=o['tp'],o['mi']
+    for _ in range(14):
+        w=A['w'];e=np.stack([np.linalg.norm(w[:,(i+1)%3]-w[:,i],axis=1) for i in range(3)],1);m=e.max(1)>L
+        if not m.any():break
+        ix=e.argmax(1);r=np.arange(len(w));a,b,c=ix,(ix+1)%3,(ix+2)%3;B={}
+        for k,v in A.items():
+            if v is None:B[k]=None;continue
+            h=(v[r,a]+v[r,b])/2;t1=np.stack([v[r,a],h,v[r,c]],1)[m];t2=np.stack([h,v[r,b],v[r,c]],1)[m];B[k]=np.concatenate([v[~m],t1,t2])
+        tp=np.concatenate([tp[~m],tp[m],tp[m]]);mi=np.concatenate([mi[~m],mi[m],mi[m]]);A=B
+    for k in('w','n','loc'):o[k]=A[k].reshape(-1,3)
+    if A['uv'] is not None:o['uv']=A['uv'].reshape(-1,2)
+    o['tl']=np.arange(len(tp)*3).reshape(-1,3);o['tp'],o['mi']=tp,mi
+for o in OUT:
+    if o.get('capa'):densa(o)
 print('tris V',sum(len(o['tl']) for o in OUT if not o['lm']),'LM objs',sum(o['lm'] for o in OUT))
 c=collections.Counter()
 for o in OUT:
@@ -96,7 +112,7 @@ for f in faces:
     l=np.stack([(X+.5+((P@f['x']-f['a0'])/max(f['w'],1e-6))*(w-1))/sz,(Y+.5+((P@f['y']-f['b0'])/max(f['h'],1e-6))*(h-1))/sz],-1)
     f['esq']=bool(f['n'][1]>.9 and abs(f['c'][1]-6.1)<.002 and f['c'][0]<3.06)
     if f['esq'] and f['c'][0]<2.94:continue # cara repetida en la esquina del baño
-    g=G[(f['mn'],room(f['c']+f['n']*.05),f['at'])];sg=lambda v,lo,l:np.where(v-lo>l*.5+1e-6,1.,np.where(v-lo<l*.5-1e-6,-1.,0.));P2=P+(sg(P@f['x'],f['a0'],f['w'])[...,None]*f['x']+sg(P@f['y'],f['b0'],f['h'])[...,None]*f['y'])*.0006;g['p'].append(P2.reshape(-1,3));g['n'].append(np.repeat(f['n'][None],nt*3,0));g['u'].append(u.reshape(-1,2));g['l'].append(l.reshape(-1,2))
+    g=G[(f['mn'],room(f['c']+f['n']*.05),f['at'],'')];sg=lambda v,lo,l:np.where(v-lo>l*.5+1e-6,1.,np.where(v-lo<l*.5-1e-6,-1.,0.));P2=P+(sg(P@f['x'],f['a0'],f['w'])[...,None]*f['x']+sg(P@f['y'],f['b0'],f['h'])[...,None]*f['y'])*.0006;g['p'].append(P2.reshape(-1,3));g['n'].append(np.repeat(f['n'][None],nt*3,0));g['u'].append(u.reshape(-1,2));g['l'].append(l.reshape(-1,2))
 seenout=0
 for o in OUT:
     if o['lm']:continue
@@ -109,18 +125,18 @@ for o in OUT:
     for m in np.unique(o['mi']):
         mn=o['mats'][m] if m<len(o['mats']) else None
         if mn is None:continue
-        s=o['mi']==m;t=o['tl'][s];g=G[(mn,r,-1)];g['p'].append(o['w'][t].reshape(-1,3));g['n'].append(o['n'][t].reshape(-1,3));u=surfuv(o,t,tn[s],mn);g['u'].append(u.reshape(-1,2));g['l'].append(np.zeros((len(t)*3,2)))
+        s=o['mi']==m;t=o['tl'][s];g=G[(mn,r,-1,o.get('capa',''))];g['p'].append(o['w'][t].reshape(-1,3));g['n'].append(o['n'][t].reshape(-1,3));u=surfuv(o,t,tn[s],mn);g['u'].append(u.reshape(-1,2));g['l'].append(np.zeros((len(t)*3,2)))
         if k in('lathe','curtain','throw','q','back','roofp') and META.get(mn,{}).get('kind')!='emis':
             t2=t[:,::-1];g['p'][-1]=g['p'][-1]+g['n'][-1]*.0002;n2=-o['n'][t2].reshape(-1,3);g['p'].append(o['w'][t2].reshape(-1,3)+n2*.0002);g['n'].append(n2);g['u'].append(surfuv(o,t2,tn[s],mn).reshape(-1,2));g['l'].append(np.zeros((len(t)*3,2)))
 R=[]
-for (mn,r,at),g in G.items():
+for (mn,r,at,cp),g in G.items():
     P=np.concatenate(g['p']);N=np.concatenate(g['n']);U=np.concatenate(g['u']);Lm=np.concatenate(g['l'])
     # weld
     K=np.concatenate([np.round(P*8000),np.round(N*24),np.round(U*2000),np.round(Lm*20000)],1).astype(np.int64)
     _,ix,inv=np.unique(K,axis=0,return_index=True,return_inverse=True);inv=inv.ravel();T=inv.reshape(-1,3);T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]
     # order by first use
     order=np.full(len(ix),-1);fl=T.ravel();_,fi=np.unique(fl,return_index=True);seq=fl[np.sort(fi)];order[seq]=np.arange(len(seq))
-    R.append(dict(mat=mn,room=r,at=at,p=P[ix][seq].astype('f'),n=N[ix][seq].astype('f'),u=U[ix][seq].astype('f'),l=Lm[ix][seq].astype('f'),t=order[T].astype(np.int32)))
+    R.append(dict(capa=cp,mat=mn,room=r,at=at,p=P[ix][seq].astype('f'),n=N[ix][seq].astype('f'),u=U[ix][seq].astype('f'),l=Lm[ix][seq].astype('f'),t=order[T].astype(np.int32)))
 print('groups',len(R),'verts',sum(len(r['p']) for r in R),'tris',sum(len(r['t']) for r in R))
 for a in(-1,0,1):print(a,sum(len(r['p']) for r in R if r['at']==a),sum(len(r['t']) for r in R if r['at']==a))
 # caps at the maqueta cut
@@ -132,7 +148,7 @@ for k,o in enumerate(OUT):
 print('caps',len(caps))
 pickle.dump((R,META,AS,caps,DEN),open('prep.pkl','wb'));pickle.dump([(f['at'],f['px'],[float(v) for v in(*f['x'],*f['y'],f['a0'],f['b0'],f['w'],f['h'])]) for f in faces if f['esq'] and f['c'][0]>=2.94],open('esq.pkl','wb'));pickle.dump([(f['at'],f['px']) for f in faces],open('rects.pkl','wb'))
 # walk grid
-C=.05;gx,gy=int(4.2/C),int(17.6/C);occ=np.zeros((gy,gx),bool);flo=np.zeros((gy,gx),bool)
+C=.05;gx,gy=int(4.2/C),int(17.6/C);occ=np.zeros((gy,gx),bool);OC=collections.defaultdict(lambda:np.zeros((gy,gx),bool));flo=np.zeros((gy,gx),bool)
 def fl_h(y):return np.where(y<5.5,-.15,np.where(y<14.25,0,-.1))
 for o in OUT:
     P=o['w'][o['tl']];k=o['name'].split('.')[0]
@@ -140,7 +156,7 @@ for o in OUT:
     for a,b in zip(lo[s],hi[s]):
         x0,x1=int(max(a[0],0)/C),int(min(max(b[0]-1e-4,0),4.19)/C);y0,y1=int(max(a[1],0)/C),int(min(max(b[1]-1e-4,0),17.55)/C)
         # rasterise coarse: bbox of small tris; for big tris in vertical plane bbox is thin
-        occ[y0:y1+1,x0:x1+1]|=True
+        (OC[o['capa']] if o.get('capa') else occ)[y0:y1+1,x0:x1+1]|=True
 import pickle as pk
 X=(np.arange(gx)+.5)*C;occ[:,X>3.8]=True;occ[:4]=True;occ[int(17.0/C):]=True
 r=3;D=occ.copy()
@@ -154,5 +170,5 @@ while st:
     seen[y,x]=True
     for a,b in((1,0),(-1,0),(0,1),(0,-1)):
         if 0<=y+a<gy and 0<=x+b<gx:st.append((y+a,x+b))
-np.save('walk.npy',seen);np.save('occ.npy',occ)
+pickle.dump({k:v for k,v in OC.items()},open('ocupa.pkl','wb'));np.save('walk.npy',seen);np.save('occ.npy',occ)
 for y in range(gy-1,-1,-6):print('%5.2f '%(y*C)+''.join('.' if seen[y,x] else '#' if occ[y,x] else '-' for x in range(0,gx,2)))

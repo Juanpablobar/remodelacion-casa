@@ -230,10 +230,7 @@ def bowl(x,y,z,r=.07,fill=None):
     if fill:lathe([(0,.045),(r*.93,.043)],fill,(x,y,z))
 KIB=wallpaint('kib','#7A4B2A',1,160);WATER=mat('water','#dfeef2',.02,Transmission_Weight=.9,IOR=1.33)
 if on('sala','sala2','perros','cocina','cocina2','refri','patio'):
-    # rug
-    q0=box(.72,6.95,0,2.72,8.95,.014,JUTE,.005)
-    o=quad([(.86,7.1,.016),(2.58,7.1,.016),(2.58,8.8,.016),(.86,8.8,.016)],pic('rug','rug.png',1,1))
-    o.data.uv_layers[0].data[0].uv=(0,0);b=MATS['rug'];bump(b,img(b,tex('Carpet014','disp'),coords(b,2.5),True),1,.006);MATS['rug'].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.95
+    # sin alfombras (pedido de Juan Pablo)
     with Group((3.32,7.85,0),90) as g:pass
     with Group((.93,6.31,0),180):
         sofa(fab('sofa2','#97A286',1.9,.25,'cotton_jersey'),1.62)
@@ -275,7 +272,6 @@ if on('sala','sala2','perros','cocina','cocina2','refri','patio'):
         shelf('x+',0,9.25,10.75,z,.22)
     asset('office-and-stationery/book_encyclopedia_set_01',(.12,9.5,1.65),90,.8,['book01','book02','book03','book04','book05']);asset('decor-and-art/ceramic_vase_04',(.12,9.95,1.65),20,.75)
     asset('nature-5/potted_plant_02',(.12,10.45,1.65),0,.34);asset('containers-and-storage/wicker_basket_02',(.12,9.55,1.99),0,.62,['base']);asset('decor-and-art/ceramic_vase_01',(.12,10.05,1.99),0,.5);asset('nature-5/potted_plant_04',(.12,10.5,1.99),0,.8)
-    for y_,m in((9.5,PT_),(10.0,PC),(10.5,PS)):hungchair(y_,.62,m)
     # entry: shelf, hooks, bag, leashes on the bath wall (faces the sala)
     box(2.835,5.70,1.50,2.86,6.08,1.58,OAK,.003);shelf('x-',2.86,5.70,6.08,1.78,.16)
     asset('containers-and-storage/wicker_basket_02',(2.78,5.9,1.81),0,.5,['base'])
@@ -291,7 +287,6 @@ if on('sala','sala2','perros','cocina','cocina2','refri','patio'):
     lathe([(0,0),(.13,0),(.13,.015),(.012,.02),(0,.02)],BLACK,(.2,7.0-.05,0)) if 0 else None
     cyl((0,6.45,1.50),(.17,6.45,1.50),.009,BLACK);cyl((0,6.45,1.50),(.012,6.45,1.50),.05,BLACK);drum(.17,6.45,1.46,.12,.19,pw=6)
     # entry: bench? hooks + mirror
-    box(1.82,5.75,0.004,2.72,6.3,.014,fab('mat','#8d7a62',1.3,.25),.004)
     # ceiling lights
     lathe([(0,-.13),(.235,-.13),(.235,0)],SHADE,(1.9,7.4,H1),n=64);light('POINT',(1.9,7.4,H1-.3),24,'#FFCF9A',.2)
     for x,y in((1.0,9.4),(1.0,10.5),(2.6,8.95)):spot(x,y,H2,5)
@@ -419,7 +414,6 @@ if on('cocina','cocina2','refri','sala','cuarto','perros'):
     asset('nature-5/potted_plant_02',(1.45,14.12,1.0),0,.36);asset('nature-5/potted_plant_04',(.92,14.12,1.0),0,.8)
     macrame(2.07,13.98,1.42,H2,.11,.16,POTT,'fern',.36,10)
     macrame(.22,11.62,1.42,H2,.12,.17,POTW,'cala',.7,30)
-    box(2.0,12.55,.001,2.75,13.75,.009,JUTE,.003)
 # ---------- CUARTO EXTERIOR
 CF=wallbox(-t,14.25,-.2,W+t,18.4,-.1,tiles('cfloor','#A9A59E','#959189','#7d7a74',.60,.2,offset=.5,gap=.004,rough=.35,noise_col=.8))
 wallbox(.36,14.32,-.1,.5,15.6,2.9,SAGE) if 0 else None
@@ -448,7 +442,6 @@ if on('cuarto','cocina'):
     asset('nature-5/potted_plant_02',(3.66,15.3,1.908),0,.42);asset('containers-and-storage/wicker_basket_02',(3.64,15.78,1.908),90,.9)
     exec(open('/root/w/electro.py').read())
     # rail with aprons / rug
-    box(1.75,15.2,z0+.001,2.65,16.6,z0+.012,JUTE,.004)
     lathe([(0,-.09),(.16,-.09),(.16,0)],SHADE,(2.2,15.8,2.42));light('POINT',(2.2,15.8,2.15),22,'#FFD6A6',.15);light('AREA',(2.2,15.8,2.40),14,'#FFE3C4',1.2)
     # ceiling pulley drying rack
     for x in(1.42,1.58,1.74,1.90):cyl((x,14.75,2.22),(x,16.35,2.22),.011,OAKV)
@@ -518,13 +511,7 @@ if on('patio'):
     for a in((3.04,.25,.33,3.24,3.0,.365),):box(*a,QUARTZ,.006)
     # comedor de exterior: aluminio y madera sintética, todo lavable con manguera
     TK=texmat('teak','cherry_veneer',1.,tint='#D9A878',gray=.15,bright=1.0,rough=.55,bs=.15,rot=(0,0,math.pi/2))
-    for i in range(6):box(.62+.125*i,1.9,G+.71,.735+.125*i,3.8,G+.735,TK,.004)
-    for y in(2.1,3.6):
-        for x in(.68,1.30):cyl((x,y,G),(x,y,G+.70),.018,BLACK)
-        box(.66,y-.015,G+.68,1.32,y+.015,G+.71,BLACK)
-    # banca volada de lamas (escurre) sin cojines: se moja y se seca
-    for i in range(4):box(.03+.123*i,1.6,G+.37,.135+.123*i,4.1,G+.40,TK,.004)
-    for y in(1.8,2.85,3.9):box(.0,y-.02,G+.12,.02,y+.02,G+.37,BLACK,.002);cyl((.02,y,G+.15),(.40,y,G+.36),.013,BLACK);box(.02,y-.015,G+.355,.50,y+.015,G+.37,BLACK)
+    # mesas y sillas del patio: capas.py
     # zócalo de loseta: la orina y el lodo se enjuagan, no llegan a la pintura
     ZX=tiles('btpx','#A7AF95','#98A186','#D6D3C4',.15,.15,gap=.004,rough=.2,axes='yz',noise_col=.5,bs=.6,org=(0,.15));ZY=tiles('btpy','#A7AF95','#98A186','#D6D3C4',.15,.15,gap=.004,rough=.2,axes='xz',noise_col=.5,bs=.6,org=(0,.15))
     zh=G+.45
@@ -541,7 +528,6 @@ if on('patio'):
     cyl((W-.0,3.16,.92),(W-.10,3.16,.92),.03,BLACK)
     for i in range(5):tube([(W-.03-.017*i,3.16+(.125+.004*(i%2))*math.cos(a),.86+(.155+.004*(i%2))*math.sin(a)) for a in[j*math.pi/6 for j in range(12)]],.009,mat('manguera','#4F6B4C',.45),True)
     tube([(W-.07,3.34,.46),(W-.08,3.33,.40),(W-.07,3.26,.55),(W-.06,3.20,.71)],.009,MATS['manguera'])
-    lathe([(0,0),(.055,0),(.07,.09),(.062,.09),(.055,.07),(0,.07)],POTT,(.98,2.85,G+.735));asset('nature/fern_02',(.98,2.85,G+.80),40,.34,['02_a'],center=True)
     # asador de obra: base forrada de loseta, puertas de acero y tapa que lo protege de la lluvia
     A0,A1=.10,1.38;wallbox(0,A0,G-.01,.60,A1,G+.72,TW);wallbox(.60,A0-.014,G-.01,.614,A1+.014,G+.84,ZX);wallbox(.014,A0-.014,G-.01,.60,A0,G+.84,ZY);wallbox(.014,A1,G-.01,.60,A1+.014,G+.84,ZY)
     g0,g1=.38,1.10
@@ -566,7 +552,6 @@ if on('patio'):
     for y in(g0+.18,g1-.18):h1=tp(.39,.19);cyl((h1[0],y,h1[1]),(h0[0],y,h0[1]),.007,BLK,n=8)
     cyl((.0,.16,1.42),(.03,.16,1.42),.006,BLK);cyl((.0,.34,1.42),(.03,.34,1.42),.006,BLK);cyl((.03,.13,1.42),(.03,.37,1.42),.006,BLK)
     for i,y in enumerate((.17,.25,.33)):cyl((.034,y,1.42),(.034,y,1.10),.005,STEEL,n=8);cyl((.034,y,1.42),(.034,y,1.28),.010,OAKV,n=10);box(.030,y-(.03 if i==0 else .012),1.0,.036,y+(.03 if i==0 else .012),1.10,STEEL,.002)
-    for y,a_ in((2.25,88),(2.85,93),(3.45,90)):asset('furniture/outdoor_table_chair_set_01',(1.66,y,G),a_,1.0,['chair_01'],center=True)
     # oak battens on left wall
     for i in range(7):box(.0,2.1,.35+.17*i,.025,4.2,.44+.17*i,OAK,.003)
     for y in(2.2,3.15,4.1):box(-.0,y-.02,.3,.02,y+.02,1.5,BLACK)
@@ -628,6 +613,11 @@ if _os.environ.get('FAM'):
     with Group((2.58,2.45,-.15),12):persona('B',True)
     with Group((2.62,11.98,0),200):persona('C')
     with Group((1.04,.62,-.15),200):persona('D')
+_v=_os.environ.get('VAR')
+if _v:
+    exec(open('/root/w/capas.py').read())
+    capa('p'+_v,globals()['p'+_v])
+    if 's'+_v in globals():capa('s'+_v,globals()['s'+_v])
 def setcam(n):
     loc,yaw,sh,por,ev=CAMS[n];c=bpy.data.cameras.new(n);c.sensor_width=36;c.sensor_fit='HORIZONTAL';c.lens=27.2 if not por else 18/math.tan(math.radians(26.7))
     c.shift_y=sh;c.clip_start=.02;o=bpy.data.objects.new(n,c);sc.collection.objects.link(o);o.location=loc;o.rotation_euler=(math.pi/2,0,-math.radians(yaw));sc.camera=o
