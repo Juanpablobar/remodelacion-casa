@@ -2,8 +2,8 @@
 // en los mapas luz-I.jpg / luz-P.jpg para muros y muebles grandes, y por vértice para lo demás.
 // Los colores se aplican aquí, por eso se puede cambiar de paleta al momento.
 import * as T from 'three';
-import { PALETAS, EDITABLES } from './paletas.js?v=6';
-import { crearJardin } from './jardin.js?v=6';
+import { PALETAS, EDITABLES } from './paletas.js?v=7';
+import { crearJardin } from './jardin.js?v=7';
 
 const $ = id => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -238,7 +238,7 @@ const piso = y => y < 4.95 ? -.15 : y < 5.5 ? -.01 : y < 14.25 ? 0 : -.1;
 const yo = { x: 2.25, y: 6.3, a: -6, b: -7, h: 1.5 }; // a: giro en grados (0 = hacia el fondo), b: arriba/abajo
 const CUARTOS = [
   ['Patio', 1.95, .55, 3, -7, 3], ['Asador', 1.75, 1.75, -139, -11, 3], ['Sala', 1.95, 6.3, 9, -9, 0], ['TV y entrada', 1.75, 9.35, 180, -7, 0], ['Perros', 2.25, 8.5, 25, -29, 0],
-  ['Comedor', 2.15, 11.5, -37, -12, 1], ['Cocina', 1.98, 13.75, 132, -8, 1], ['Electrodomésticos', 1.35, 15.35, 84, -14, 2], ['Cuarto exterior', 2.75, 14.75, -42, -9, 2], ['Baño', 3.4, 6.35, 181, -14, 4]];
+  ['Comedor', 2.15, 11.5, -37, -12, 1], ['Cocina', 1.98, 13.3, 100, -11, 1], ['Electrodomésticos', 1.35, 15.35, 84, -14, 2], ['Cuarto exterior', 2.75, 14.75, -42, -9, 2], ['Baño', 3.4, 6.35, 181, -14, 4]];
 $('cuartos').innerHTML = CUARTOS.map((c, i) => `<button data-i="${i}">${c[0]}</button>`).join('');
 $('cuartos').onclick = e => { const b = e.target.closest('button'); if (b) ir(+b.dataset.i); };
 function cercano(x, y, max = 60) {

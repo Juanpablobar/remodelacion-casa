@@ -254,20 +254,7 @@ if on('sala','sala2','perros','cocina','cocina2','refri','patio'):
         for i in range(n):
             for j in range(k):f.append((i*(k+1)+j,i*(k+1)+j+1,(i+1)*(k+1)+j+1,(i+1)*(k+1)+j))
         o=meshobj('throw',v,f,PT_,True);o.modifiers.new('s','SOLIDIFY').thickness=.008
-    # coffee table: two round nesting tables
-    for x,y,r,h,m in((1.78,7.85,.40,.38,OAK),):
-        lathe([(0,h-.03),(r-.01,h-.03),(r,h-.02),(r,h-.006),(r-.006,h),(0,h)],m,(x,y,0),n=72)
-        cyl((x,y,.012),(x,y,h-.03),.035,BLACK);lathe([(0,0),(.17,0),(.17,.008),(.03,.018),(0,.018)],BLACK,(x,y,.014))
-    asset('decor-and-art/ceramic_vase_02',(1.66,7.95,.38),0,.62);BR=mat('stem','#6b4a30',.9)
-    LEAFE=mat('euc','#7E8F77',.7)
-    for i in range(9):
-        a=i*2.4;l=.30+.05*(i%3);p=Vector((1.66,7.95,.55));e=p+Vector((.16*math.cos(a),.16*math.sin(a),l));tube([p,(p+e)/2+Vector((0,0,.05)),e],.0025,BR)
-        for j in range(9):
-            c=p.lerp(e,.25+.75*j/8)+Vector((0,0,.05*math.sin(math.pi*(.25+.75*j/8))))
-            for s_ in(-1,1):
-                w=lathe([(0,0),(.018,.001),(.022,.0)],LEAFE,n=10);w.location=c+Vector((-math.sin(a)*s_*.022,math.cos(a)*s_*.022,.004));w.rotation_euler=(random.uniform(-.9,.9),random.uniform(-.9,.9),0)
-    for i,(c,z) in enumerate((('#C9B79C',0),('#8f9a80',.022))):box(1.80,7.58,.38+z,2.0,7.72,.40+z,mat('bk%d'%i,c,.6),.002)
-    asset('food-and-kitchen/wooden_bowl_02',(1.93,8.0,.38),0,1.1)
+    # sin mesa de centro (pedido de Juan Pablo): el tapete queda libre
     # TV wall: slats + console
     box(.0,6.98,.0,.012,9.02,H1 if 0 else 2.55,WAL)if 0 else None
     y=6.80
@@ -316,8 +303,8 @@ if on('sala','sala2','perros','cocina','cocina2','refri','patio'):
     # leash hooks on the sala side of partition end x=2.1
     light('AREA',(3.0,9.6,1.55),3.2,'#FFC68A',.9,(0,0,0),sy=.04);box(3.772,9.87,1.262,3.79,10.2,1.272,LED)
 # ---------- COCINA
-def cab(y0,y1,z0,z1,xf,m,doors=1,handle='h',depth=.6):
-    wallbox(xf,y0,z0,W,y1,z1,m);n=doors;w=(y1-y0)/n
+def cab(y0,y1,z0,z1,xf,m,doors=1,handle='h',depth=.6,tope=None):
+    wallbox(xf,y0,z0,W,y1,tope or z1,m);n=doors;w=(y1-y0)/n
     for i in range(n):
         a,b=y0+i*w+.002,y0+(i+1)*w-.002;box(xf-.02,a,z0+.002,xf,b,z1-.002,m,.002)
         r=.055;box(xf-.0215,a+r,z0+r,xf-.02,b-r,z1-r,m)
@@ -332,7 +319,8 @@ if on('cocina','cocina2','refri','sala','cuarto','perros'):
     ZB=.22
     for a,b_ in((Y0,12.5),(13.3,Y1)):box(3.60,a+.02,.212,3.62,b_-.02,.22,LED);light('AREA',(3.6,(a+b_)/2,.205),.9,'#FFD09A',.03,(0,0,0),sy=b_-a)
     cab(Y0,12.52,ZB,.43,X,SAGEC);cab(Y0,12.52,.434,.645,X,SAGEC);cab(Y0,12.52,.649,.86,X,SAGEC)
-    cab(13.28,14.17,ZB,.86,X,SAGEC,2,'v')
+    cab(13.28,14.17,ZB,.86,X,SAGEC,2,'v',tope=.67) # hueco para la tarja
+    for a_ in((X,13.28,3.294,14.17),(3.686,13.28,W,14.17),(3.294,13.28,3.686,13.444),(3.294,13.986,3.686,14.17)):wallbox(a_[0],a_[1],.67,a_[2],a_[3],.86,SAGEC)
     # range
     wallbox(X,12.52,.09,W,13.28,.88,BLK);box(X-.025,12.53,.2,X,13.27,.74,BLK,.006);box(X-.027,12.60,.3,X-.024,13.20,.62,SCREEN,.002);cyl((X-.055,12.58,.70),(X-.055,13.22,.70),.009,STEEL);[cyl((X-.055,s,.70),(X-.02,s,.70),.007,STEEL) for s in(12.62,13.18)]
     box(X-.025,12.53,.76,X,13.27,.87,STEEL,.004);[cyl((X-.05,12.63+.12*i,.815),(X-.02,12.63+.12*i,.815),.02,BLK) for i in range(5)]
@@ -345,6 +333,7 @@ if on('cocina','cocina2','refri','sala','cuarto','perros'):
     SY0,SY1,SX0,SX1=13.45,13.98,3.30,3.68
     for a in((X-.03,Y0,W,12.52),(X-.03,13.28,W,SY0),(X-.03,SY1,W,Y1+.01),(X-.03,SY0,SX0,SY1),(SX1,SY0,W,SY1)):wallbox(a[0],a[1],.86,a[2],a[3],.90,QUARTZ)
     for a in((SX0,SY0,.68,SX1,SY1,.685),(SX0-.004,SY0,.68,SX0,SY1,.86),(SX1,SY0,.68,SX1+.004,SY1,.86),(SX0,SY0-.004,.68,SX1,SY0,.86),(SX0,SY1,.68,SX1,SY1+.004,.86)):box(*a,STEEL)
+    lathe([(0,.002),(.030,.002),(.040,.004),(.042,0)],BLK,(3.50,13.71,.685),n=28)
     tube([(3.73,13.71,.90),(3.73,13.71,1.18),(3.66,13.71,1.27),(3.56,13.71,1.24),(3.54,13.71,1.16)],.012,BLACK);cyl((3.73,13.78,.90),(3.73,13.78,.98),.012,BLACK);cyl((3.73,13.78,.97),(3.68,13.80,1.0),.006,BLACK)
     wallbox(W-.008,Y0,.90,W,Y1,1.5,TILE);wallbox(W-.008,12.52,1.5,W,13.28,H2,TILE)
     # uppers
@@ -370,7 +359,8 @@ if on('cocina','cocina2','refri','sala','cuarto','perros'):
     asset('food-and-kitchen/wooden_cutting_board',(3.735,12.30,1.03),0,1.15,rx=0,ry=82);asset('food-and-kitchen/jug_01',(3.6,12.24,.90),200,.85)
     asset('food-and-kitchen/pot_enamel_01',(3.62,12.72,.932),70,1.05)
     asset('food-and-kitchen/ceramic_pot',(3.62,14.05,.90),0,.0001) if 0 else None
-    asset('nature-5/potted_plant_04',(3.66,14.08,.90),40,.95);lathe([(0,0),(.033,0),(.033,.12),(.012,.14),(.012,.17),(0,.17)],mat('amber','#6b3a16',.1,Transmission_Weight=.7),(3.72,13.38,.90))
+    lathe([(0,0),(.033,0),(.033,.12),(.012,.14),(.012,.17),(0,.17)],mat('amber','#6b3a16',.1,Transmission_Weight=.7),(3.72,13.38,.90))
+    exec(open('/root/w/escurridor.py').read())
     # refrigerador suelto: 3-4 cm a los lados, 10 arriba, sale de frente sin desmontar nada
     FA,FB=11.235,12.075;FM=(FA+FB)/2;box(3.1,FA,.03,W-.05,FB,1.80,STEEL,.01);xf=3.075
     ST2=mat('steel2','#85878B',.3,1)

@@ -28,6 +28,11 @@ def suave(b): # promedia la luz entre vecinos con la misma orientación: sin man
         w=np.exp(-(np.minimum(d,1)/.020)**2)*np.clip(np.einsum('ijk,ik->ij',no[i],N),0,1)**2+1e-9*(d<1);s=w.sum(1);m=s>1e-8;b[m]=(np.einsum('ij,ijk->ik',w,bo[i])/np.maximum(s,1e-12)[:,None])[m];ok|=m
     return np.maximum(b,.03)
 hexes=[]
+# tarja: acero satinado claro (el espejo del acero normal la dejaba negra)
+for r in list(R):
+    if r['mat']=='steel' and r['at']==0:
+        c=r['p'][r['t']].mean(1);m=(c[:,0]>3.29)&(c[:,0]<3.69)&(c[:,1]>13.44)&(c[:,1]<13.99)&(c[:,2]>.675)&(c[:,2]<.865)
+        if m.any():R.append(dict(r,mat='tarja',t=r['t'][m]));r['t']=r['t'][~m];META['tarja']=dict(META['steel'],col='#CFCDC8',metal=.15,rough=.38)
 src=open('/root/w/house4.py').read();BASEC=re.search(r"BASEC='([^']+)'",src).group(1).split()
 def role(h):
     h=h.upper();return BASEC.index(h) if h in BASEC else -1
@@ -139,7 +144,11 @@ for w in('I','P'):
         for e in(1,2):
             x[Y-2:Y+h_+2,X-e]=x[Y-2:Y+h_+2,X];x[Y-2:Y+h_+2,X+w_-1+e]=x[Y-2:Y+h_+2,X+w_-1]
     print(w,'cover',m.mean(),'clip',(x[m]>MX[w]).mean());Image.fromarray(enc(x,MX[w],WP if w=='P' else WB)[::-1]).save(S+f'luz-{w}.jpg',quality=90,subsampling=0)
-bV=np.load('bV.npy');bV=np.concatenate([bV,suave(np.load('../web2/bF.npy'))]) if nF else bV;assert len(bV)==sum(len(r['p']) for r in R if r['at']==-1);bV=np.nan_to_num(bV);print('V zero frac',(bV.max(1)<1e-4).mean(),bV.mean())
+bV=np.load('bV.npy');bV=np.concatenate([bV,suave(np.load('../web2/bF.npy'))]) if nF else bV;assert len(bV)==sum(len(r['p']) for r in R if r['at']==-1);bV=np.nan_to_num(bV);# alambres del escurridor: sus puntas quedan dentro del aro sin luz; toman la del vértice iluminado más cercano
+from scipy.spatial import cKDTree as _K
+_P=np.concatenate([r['p'] for r in R if r['at']==-1]);_i=np.nonzero(((_P>[3.255,13.82,.90])&(_P<[3.725,14.17,1.16])).all(1))[0];_l=bV[_i].max(1)>.05
+_d,_j=_K(_P[_i[_l]]).query(_P[_i[~_l]],k=6);bV[_i[~_l]]=bV[_i[_l]][_j].mean(1)*.7
+print('V zero frac',(bV.max(1)<1e-4).mean(),bV.mean())
 # glb
 J=dict(asset=dict(version='2.0',generator='casa'),extensionsUsed=['KHR_mesh_quantization'],extensionsRequired=['KHR_mesh_quantization'],scene=0,scenes=[dict(nodes=[0])],nodes=[dict(name='casa',rotation=[-math.sqrt(.5),0,0,math.sqrt(.5)],children=[])],meshes=[],materials=[],accessors=[],bufferViews=[]);B=bytearray();mid={}
 def add(a,ct,ty,norm=False,tgt=34962,mm=None):
