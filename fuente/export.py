@@ -16,23 +16,12 @@ def load(p,sz,mode='RGB'):
     return im.convert(mode).resize((sz,sz),Image.LANCZOS)
 MATS={};TX={}
 def save(n,a,q=86):Image.fromarray((l2s(a)*255+.5).astype('uint8')).save(S+f't/{n}.jpg',quality=q,subsampling=0 if q>88 else 2);return n+'.jpg'
-# la familia se calcula aparte (web2, con FAM=1) para que la casa no guarde su sombra al ocultarla
-nF=0
-if os.path.exists('../web2/bF.npy'):
-    R2,_,AS2,_,_=pickle.load(open('../web2/prep.pkl','rb'));R2=[r for r in R2 if r['mat'].startswith('fam_')];R=R+R2;AS.update({k:v for k,v in AS2.items() if k.startswith('fam_')});nF=sum(len(r['p']) for r in R2)
-def suave(b): # promedia la luz entre vecinos con la misma orientación: sin manchas en caras y ropa
-    from scipy.spatial import cKDTree
-    P=np.concatenate([r['p'] for r in R2]);N=np.concatenate([r['n'] for r in R2]);b=np.nan_to_num(b).astype('f');ok=b.max(1)>.004
-    for _ in range(2):
-        d,i=cKDTree(P[ok]).query(P,k=48,distance_upper_bound=.045,workers=-1);bo=np.append(b[ok],[[0]*3],0);no=np.append(N[ok],[[0]*3],0)
-        w=np.exp(-(np.minimum(d,1)/.020)**2)*np.clip(np.einsum('ijk,ik->ij',no[i],N),0,1)**2+1e-9*(d<1);s=w.sum(1);m=s>1e-8;b[m]=(np.einsum('ij,ijk->ik',w,bo[i])/np.maximum(s,1e-12)[:,None])[m];ok|=m
-    return np.maximum(b,.03)
 # ideas intercambiables (capas.py): cada una se calcula en su carpeta web3_i, con VAR=i
 nC=0;RC=[];bC=[];OC={}
 for d in[f'../web{g}_{v}/' for g in(3,4,5) for v in range(1,11)]: # web3: muebles y pared; web4: luz del patio (CAPAS=l)
     if not os.path.exists(d+'bC.npy'):continue
     R3,M3,A3,_,_=pickle.load(open(d+'prep.pkl','rb'));R3=[r for r in R3 if r.get('capa')];assert all(r['at']==-1 for r in R3);b_=np.load(d+'bC.npy');assert len(b_)==sum(len(r['p']) for r in R3)
-    FUERA={'p3','p4','p5','l1','l3','l4','l5','l6','l7','l8','l9','l10'} # descartadas: la familia eligió mesa y sillas plegables (p1, p2) y luz escondida (l2)
+    FUERA={'s1','s3','s4','p3','p4','p5','l1','l3','l4','l5','l6','l7','l8','l9','l10'} # descartadas: la familia eligió mesa y sillas plegables (p1, p2) y luz escondida (l2)
     b_=np.concatenate([q for r,q in zip(R3,np.split(b_,np.cumsum([len(r['p']) for r in R3])[:-1])) if r['capa'] not in FUERA] or [b_[:0]]);R3=[r for r in R3 if r['capa'] not in FUERA]
     if not R3:continue
     us={r['mat'] for r in R3};META.update({k:x for k,x in M3.items() if k in us and k not in META});AS.update({k:x for k,x in A3.items() if k in us and k not in AS});RC+=R3;bC.append(b_);OC.update(pickle.load(open(d+'ocupa.pkl','rb')))
@@ -52,6 +41,37 @@ def rellena(R_,b): # mezcla la luz con sus vecinos de la misma cara y da la de a
     return np.maximum(b,.02)
 if RC:bC=rellena(RC,np.concatenate(bC));nC=len(bC);R=R+RC
 hexes=[]
+# muros interiores por zonas, para poder pintar unos sí y otros no; cortados a 1.10 m para la opción de media pared
+def zona(c,n):
+    x,y,z=c
+    if n[0]>.9 and abs(x)<.01 and 5.6<y<11.11:return 'tele'
+    if n[0]>.9 and abs(x)<.01 and 11.11<y<14.2:return 'comedor'
+    if n[0]<-.9 and abs(x-W)<.01 and 6.09<y<9.31:return 'sofa'
+    if n[1]>.9 and abs(y-5.64)<.01 and x<2.87:return 'entrada'
+    if n[1]<-.9 and abs(y-14.18)<.01 and x<2.45:return 'fondo'
+W=3.8;nuevos=[]
+for r in list(R):
+    if r['mat']!='white' or r['at']!=0 or r.get('capa') or r['room']not in(0,1):continue
+    q=np.concatenate([r['p'],r['n'],r['u'],r['l']],1)[r['t']].astype('f8')   # triángulos (n,3,10)
+    for eje,corte in((1,5.64),(1,6.10),(1,9.30),(1,11.11),(1,14.18),(2,1.10)):
+        sale=[]
+        for t in q:
+            d=t[:,eje]-corte
+            if d.max()<=1e-5 or d.min()>=-1e-5:sale.append(t);continue
+            for sg in(1,-1):
+                pol=[]
+                for i in range(3):
+                    a,b,da,db=t[i],t[(i+1)%3],d[i]*sg,d[(i+1)%3]*sg
+                    if da>=0:pol.append(a)
+                    if da*db<0:pol.append(a+(b-a)*da/(da-db))
+                for i in range(1,len(pol)-1):sale.append(np.stack([pol[0],pol[i],pol[i+1]]))
+        q=np.array(sale)
+    c=q[:,:,:3].mean(1);n=q[:,:,3:6].mean(1);zs=[(zona(a,b) or '')+('_b' if a[2]<1.10 else '_a') if zona(a,b) else '' for a,b in zip(c,n)]
+    R[[i for i,y in enumerate(R) if y is r][0]]=None
+    for k in sorted(set(zs)):
+        v=q[[i for i,y in enumerate(zs) if y==k]].reshape(-1,10);_,i_,v_=np.unique(np.round(v*np.array([5000]*3+[100]*3+[2000]*2+[40000]*2)).astype('i8'),axis=0,return_index=True,return_inverse=True);w_=v[i_].astype('f')
+        mn='white'+('_'+k if k else '');META[mn]=META['white'];nuevos.append(dict(r,mat=mn,p=w_[:,:3],n=w_[:,3:6],u=w_[:,6:8],l=w_[:,8:],t=v_.ravel().reshape(-1,3).astype('i4')))
+R=[r for r in R if r is not None]+nuevos;print('zonas',[(r['mat'],r['room'],len(r['t'])) for r in nuevos])
 # tarja: acero satinado claro (el espejo del acero normal la dejaba negra)
 for r in list(R):
     if r['mat']=='steel' and r['at']==0:
@@ -109,11 +129,10 @@ for r in R:
         if i>=0:d['p']=i
     elif mn in AS:
         a=AS[mn];d['r']=.55 if any(x in mn for x in('leav','cala','anth','plant')) else .5 if 'wine' not in mn else .15;d['ds']=int(any(x in mn for x in('leav','cala','anth','fern','plant_04')))
-        if mn.startswith('fam_'):d['r']=a['rough'];d['ds']=0
         if mn.startswith('perro_'):d['r']=a['rough'];d['ds']=0
         if a['tex']:
             b=os.path.basename(a['tex']);n=re.sub(r'_diff.*','',b);dr=os.path.dirname(a['tex']);al=[f for f in glob.glob(dr+f'/{n}_alpha*')+glob.glob(dr+f'/{n}_opacity*')]
-            sz=1024 if any(x in mn for x in('perro_','_cara','pachira_aquatica_01_l','calathea','fern')) else 512;im=load(a['tex'],sz)
+            sz=1024 if any(x in mn for x in('perro_','pachira_aquatica_01_l','calathea','fern')) else 512;im=load(a['tex'],sz)
             if al and 'wine' not in mn:
                 im.putalpha(load(al[0],sz,'L'));im.save(S+f't/{n}.webp',quality=82);d.update(tex=n+'.webp',at=1)
             else:im.save(S+f't/{n}.jpg',quality=82);d['tex']=n+'.jpg'
@@ -174,7 +193,7 @@ for v in(2,): # luz de noche del patio, una por idea
     b=np.load(f'../web4_{v}/bN.npy');m=b[...,3]>.5;x=dil(b[...,:3].astype('f'),m,6);import pyoidn as o
     dv=o.Device();dv.commit();f=o.Filter(dv,'RTLightmap');x=np.ascontiguousarray(x,'f');y=np.zeros_like(x);f.set_image('color',x,o.OIDN_FORMAT_FLOAT3,x.shape[1],x.shape[0]);f.set_image('output',y,o.OIDN_FORMAT_FLOAT3,x.shape[1],x.shape[0]);f.commit();f.execute()
     print('noche',v,x[m].mean(),y[m].mean(),(x[m]>MN).mean());Image.fromarray(enc(y if y.mean()>.3*x.mean() else x,MN,np.ones(3))[::-1]).save(S+f'luz-N{v}.jpg',quality=88,subsampling=0)
-bV=np.load('bV.npy');bV=np.concatenate([bV,suave(np.load('../web2/bF.npy'))]) if nF else bV;bV=np.concatenate([bV,bC]) if nC else bV;assert len(bV)==sum(len(r['p']) for r in R if r['at']==-1);bV=np.nan_to_num(bV);# alambres del escurridor: sus puntas quedan dentro del aro sin luz; toman la del vértice iluminado más cercano
+bV=np.load('bV.npy');bV=np.concatenate([bV,bC]) if nC else bV;assert len(bV)==sum(len(r['p']) for r in R if r['at']==-1);bV=np.nan_to_num(bV);# alambres del escurridor: sus puntas quedan dentro del aro sin luz; toman la del vértice iluminado más cercano
 from scipy.spatial import cKDTree as _K
 _P=np.concatenate([r['p'] for r in R if r['at']==-1]);_i=np.nonzero(((_P>[3.255,13.82,.90])&(_P<[3.725,14.17,1.16])).all(1))[0];_l=bV[_i].max(1)>.05
 _d,_j=_K(_P[_i[_l]]).query(_P[_i[~_l]],k=6);bV[_i[~_l]]=bV[_i[_l]][_j].mean(1)*.7

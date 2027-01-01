@@ -2,8 +2,8 @@
 // en los mapas luz-I.jpg / luz-P.jpg para muros y muebles grandes, y por vértice para lo demás.
 // Los colores se aplican aquí, por eso se puede cambiar de paleta al momento.
 import * as T from 'three';
-import { PALETAS, EDITABLES } from './paletas.js?v=14';
-import { crearJardin } from './jardin.js?v=14';
+import { PALETAS, EDITABLES } from './paletas.js?v=15';
+import { crearJardin } from './jardin.js?v=15';
 
 const $ = id => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -91,7 +91,7 @@ function conLuz(m, mapa, maximo, afuera) { // afuera: el patio y la calle cambia
   };
   m.customProgramCacheKey = () => (mapa ? 'mapa' : 'vertice') + (afuera ? '-afuera' : '');
 }
-let raiz, jardin; const familia = []; let conFamilia = leer('casa-familia') !== false;
+let raiz, jardin;
 const piezas = []; // {mat, k, papel, fijo, arte}
 const mallas = [], solidas = [], fuera = [], cuartosMat = [[], [], [], [], [], []];
 const color = new T.Color();
@@ -102,20 +102,23 @@ const IDEAS = { p: { vista: [2.25, 1.35, -38, -17], todas: [
   ['p2', 'Guardadas', 'La mesa baja contra la pared y las sillas se cuelgan de ganchos. Ocupa unos 10 cm y deja el patio libre.']] },
 l: { vista: [1.6, .45, -6, -6], todas: [
   ['l2', 'Luz escondida', 'Su elección: unos 10 m de tira LED bajo la jardinera, detrás de la madera, bajo el escalón y sobre la fachada. Nada cuelga ni estorba.']] },
-a: { vista: [1.75, 1.75, -139, -13], todas: [
+a: { vista: [1.85, 1.8, -126, -17], todas: [
   ['a1', 'En uso', 'Asador de carbón con ruedas, separado de la pared. Mide unos 1.1 m con la repisa abierta y 50 cm de fondo.'],
   ['a2', 'Guardado', 'Con la repisa abatida y su funda, pegado a la esquina. Se puede mover a donde quieran; dos ruedas llevan freno.']] },
-s: { vista: [2.5, 10.0, -90, -14], todas: [
-  ['s1', 'Fotos de la familia', 'Cinco marcos para sus fotos. No ocupa piso ni junta polvo abajo. Los dibujos son de muestra.'],
-  ['s2', 'Escritorio plegable', 'Cerrado sobresale 15 cm; abierto, 61. Sirve para tarea o computadora.'],
-  ['s3', 'Zapatera y espejo', 'Zapatera colgada de 20 cm de fondo, espejo y ganchos para llaves, bolsas y correas.'],
-  ['s4', 'Jardín de pared', 'Seis macetas en repisas de madera, con helecho y calatea, que no son tóxicas para perros. Hay que regarlas.'],
-  ['', 'Nada', 'Solo las repisas de arriba, con la pared libre.']] } };
-const capas = []; let idea = { p: 'p1', l: 'l2', a: 'a1', s: 's1', ...leer('casa-ideas') };
+s: { vista: [2.0, 9.0, -61, -16], todas: [
+  ['s2', 'Abierto', 'Escritorio plegable, abierto: 61 cm de fondo. Sirve para tarea o computadora. A un lado, el espejo largo.'],
+  ['s5', 'Cerrado', 'Cerrado sobresale 17 cm y el banco queda debajo. A un lado, el espejo largo.']] },
+m: { vista: [1.35, 6.9, 22, -7], todas: [
+  ['m0', 'Todas claras', 'Como lo habían elegido: claras todas, con el acento de la escalera.'],
+  ['m1', 'Sala: sillón', 'Color solo en la pared del sillón. Las demás quedan claras.', [1.0, 10.6, 148, -8]],
+  ['m2', 'Comedor', 'Color solo en la pared de la banca. Separa el comedor sin poner nada en medio.', [2.1, 11.0, -33, -7]],
+  ['m3', 'Pared larga', 'Un tono cálido en toda la pared de la pantalla, hasta el comedor. Alarga la casa.', [2.55, 7.1, -32, -6]],
+  ['m4', 'Dos colores', 'Un color en la pared del sillón y el tono cálido en el comedor.', [1.0, 6.5, 14, -6]],
+  ['m5', 'Media pared', 'Color de 1.10 m para abajo y claro arriba. Con pintura lavable aguanta mejor a los perros y las sillas.', [2.55, 7.1, -32, -8]],
+  ['m6', 'Todas de color', 'Todas las paredes con un tono suave de la paleta.']] } };
+const capas = []; let idea = { p: 'p1', l: 'l2', a: 'a1', s: 's2', m: leer('casa-paredes') === true ? 'm6' : 'm0', ...leer('casa-ideas') };
 for (const k in IDEAS) if (!IDEAS[k].todas.some(t => t[0] === idea[k])) idea[k] = IDEAS[k].todas[0][0];
-const APOYOS = { p1: [[.97, 2.72, .62, .6], [.97, 3.36, .62, .6], [.36, 2.04, .6, .6], [.36, 4.05, .6, .6], [.36, 3.04, .9, 1.7]], p3: [[.86, 2.32, .8, .8], [.86, 3.4, .8, .8], [1.42, 2.3, .62, .6], [1.42, 3.42, .62, .6], [.28, 2.85, .8, 3]], p4: [[.66, 2.5, .62, .62], [.66, 3.13, .62, .62], [.66, 3.76, .62, .62]], p5: [[1, 2.85, 1.5, 2.5], [1.66, 2.25, .62, .6], [1.66, 2.85, .62, .6], [1.66, 3.45, .62, .6], [.28, 2.85, .8, 3]], s2: [[.9, 10.02, .6, .6]], a1: [[.42, .85, .85, 1.4]], a2: [[.29, .55, .85, 1.15]] };
-const SOMBRAS = [[2.58, 2.44, -.15, .78, .66], [2.60, 12.0, 0, .74, .66], [1.03, .64, -.15, .66, .62], [2.74, 7.77, 0, .46, .30], [2.69, 8.03, 0, .46, .30]];
-const PARADOS = [[2.58, 2.45, .25], [2.62, 11.98, .26], [1.04, .62, .28], [2.72, 7.9, .24]]; // por aquí no se atraviesa a nadie
+const APOYOS = { p1: [[.97, 2.72, .62, .6], [.97, 3.36, .62, .6], [.36, 2.04, .6, .6], [.36, 4.05, .6, .6], [.36, 3.04, .9, 1.7]], p3: [[.86, 2.32, .8, .8], [.86, 3.4, .8, .8], [1.42, 2.3, .62, .6], [1.42, 3.42, .62, .6], [.28, 2.85, .8, 3]], p4: [[.66, 2.5, .62, .62], [.66, 3.13, .62, .62], [.66, 3.76, .62, .62]], p5: [[1, 2.85, 1.5, 2.5], [1.66, 2.25, .62, .6], [1.66, 2.85, .62, .6], [1.66, 3.45, .62, .6], [.28, 2.85, .8, 3]], s2: [[.9, 10.02, .6, .6]], s5: [[.2, 10.02, .46, .5]], a1: [[.42, .85, .85, 1.4]], a2: [[.29, .55, .85, 1.15]] };
 async function cargar() {
   raiz = new T.Group(); raiz.rotation.x = -Math.PI / 2; escena.add(raiz);
   const [bin, plano, luzI, luzP] = await Promise.all([bajar('casa.glb'), bajar('plano.json').then(b => JSON.parse(new TextDecoder().decode(b))), textura('luz-I.jpg', 1), textura('luz-P.jpg', 1)]);
@@ -158,16 +161,16 @@ async function montar(bin, luzI, luzP, plano) { // lee un .glb y lo agrega a la 
       cuartosMat[x.room].push(m);
     }
     if (d.tex) { const t = tex[d.tex].clone(); t.repeat.set(x.uv[0], x.uv[0]); t.offset.set(x.uv[1], x.uv[2]); m.map = t; }
-    pz.mat = m; pz.muro = MUROS[M.name]; piezas.push(pz);
+    if (M.name === 'espejo_largo') { m = azogue(); }
+    pz.mat = m; const zn = M.name.match(/^white_(\w+)_([ab])$/); pz.muro = zn ? 0 : MUROS[M.name]; if (zn) pz.zona = [zn[1], zn[2]]; piezas.push(pz);
     const o = new T.Mesh(g, m); o.position.fromArray(n.translation); o.scale.setScalar(n.scale[0]); raiz.add(o); o.updateMatrixWorld(true); o.matrixAutoUpdate = false;
     mallas.push(o); if (x.at >= 0) solidas.push(o); else if (x.room === 5) fuera.push(o);
-    o.userData = { cuarto: x.room, nombre: M.name, capa: x.capa }; if (x.capa) capas.push(o); if (M.name.startsWith('fam_')) { familia.push(o); o.userData.asa = M.name.startsWith('fam_D_'); }
+    o.userData = { cuarto: x.room, nombre: M.name, capa: x.capa }; if (x.capa) capas.push(o);
   }
 }
-function sombras(plano) { // sombra suave bajo los pies de la familia y los muebles de las ideas
+function sombras(plano) { // sombra suave bajo los muebles de las ideas
   { const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 2, 32, 32, 32); d.addColorStop(0, 'rgba(0,0,0,.62)'); d.addColorStop(.45, 'rgba(0,0,0,.34)'); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(0, 0, 64, 64);
     const m = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    for (const [x, y, z, w, h] of SOMBRAS) { const o = new T.Mesh(new T.PlaneGeometry(w, h), m); o.position.set(x, y, z + .006); o.userData.asa = x === 1.03; raiz.add(o); familia.push(o); }
     const s = m.clone(); s.opacity = .8; for (const k in APOYOS) for (const [x, y, w, h] of APOYOS[k]) { const o = new T.Mesh(new T.PlaneGeometry(w, h), s); o.position.set(x, y, (k[0] === 's' ? 0 : -.15) + .005); o.userData.capa = k; raiz.add(o); capas.push(o); } }
   // tapas de los muros cortados (solo en la maqueta)
   { const v = [], c = [], ix = []; plano.caps.forEach(([a, b, e, f, mat]) => { const i = v.length / 3, z = CORTE - .002 - i * .0001; v.push(a, b, z, e, b, z, e, f, z, a, f, z); const k = /white|cream|terra|sagewall|tw/.test(mat) ? [.09, .085, .08] : [.3, .22, .15]; for (let q = 0; q < 4; q++) c.push(...k); ix.push(i, i + 1, i + 2, i, i + 2, i + 3); });
@@ -189,15 +192,38 @@ function pintarArte(a, p) {
   }
   return t;
 }
-let pintada = null, conColor = leer('casa-paredes') === true;
+// ---------- espejo largo de la sala: refleja de verdad, dibujando la casa desde el otro lado
+const ESPEJO = { x: .0225, y0: 10.55, y1: 11.0 }; let espejo = null, camEspejo, lienzoEspejo; const uEspejo = { mapa: { value: null }, mat: { value: new T.Matrix4() } };
+function azogue() {
+  lienzoEspejo = new T.WebGLRenderTarget(512, 1024, { type: T.HalfFloatType, samples: 4 }); uEspejo.mapa.value = lienzoEspejo.texture; camEspejo = new T.PerspectiveCamera();
+  const m = new T.ShaderMaterial({ uniforms: uEspejo, vertexShader: 'uniform mat4 mat; varying vec4 vU; void main(){ vec4 q = modelMatrix * vec4(position, 1.); vU = mat * q; gl_Position = projectionMatrix * viewMatrix * q; }',
+    fragmentShader: 'uniform sampler2D mapa; varying vec4 vU; void main(){ gl_FragColor = vec4(texture2DProj(mapa, vU).rgb * vec3(.90, .93, .92), 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+  m.color = new T.Color(); return m; // el color lo cambia la paleta y aquí no se usa
+}
+function reflejar() {
+  espejo ||= mallas.find(o => o.userData.nombre === 'espejo_largo'); if (!espejo) return; const c = cam.position, y = -c.z;
+  if (modo !== 'caminar' || c.x < ESPEJO.x + .05 || y < 5.7 || y > 14.2 || Math.hypot(c.x, y - 10.8) > 6) return;
+  cam.updateMatrixWorld(); if (!new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).intersectsObject(espejo)) return; // solo si se ve
+  const v = camEspejo, f = new T.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), u = new T.Vector3(0, 1, 0).applyQuaternion(cam.quaternion), inv = q => { q.x = -q.x; return q; };
+  v.position.set(2 * ESPEJO.x - c.x, c.y, c.z); v.up.copy(inv(u)); v.lookAt(v.position.clone().add(inv(f))); v.updateMatrixWorld(); v.matrixWorldInverse.copy(v.matrixWorld).invert(); v.projectionMatrix.copy(cam.projectionMatrix);
+  uEspejo.mat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
+  // el plano cercano de la cámara se pega al espejo, para no dibujar el muro de atrás
+  const pl = new T.Plane(new T.Vector3(1, 0, 0), -ESPEJO.x - .002).applyMatrix4(v.matrixWorldInverse), k = new T.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), e = v.projectionMatrix.elements;
+  const q = new T.Vector4((Math.sign(k.x) + e[8]) / e[0], (Math.sign(k.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); k.multiplyScalar(2 / k.dot(q)); e[2] = k.x; e[6] = k.y; e[10] = k.z + 1; e[14] = k.w; v.projectionMatrixInverse.copy(v.projectionMatrix).invert();
+  espejo.visible = false; const t = R.getScissorTest(); R.setScissorTest(false); R.setRenderTarget(lienzoEspejo); R.render(escena, v); R.setRenderTarget(null); R.setScissorTest(t); espejo.visible = true;
+}
+let pintada = null;
 // paredes de color: el tono de la pared de acento, aclarado; el patio toma el de la escalera
 const mezclar = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
 const MUROS = { white: 0, tw: 1, cream: 1 };
-const muros = p => { const q = lista.find(l => l.c === p); return !conColor || !q || q.id === 'tuya' ? [p[0], null] : [q.pared || mezclar(p[1], p[0], .62), mezclar(p[2], p[3], .5)]; };
+// paredes interiores que se pintan aparte: 1 = color de acento, 2 = tono cálido de la escalera; 'b' = solo de 1.10 m para abajo
+const MEZCLAS = { m1: { sofa: 1 }, m2: { comedor: 1 }, m3: { tele: 2, comedor: 2 }, m4: { sofa: 1, comedor: 2 }, m5: { tele: '1b', comedor: '1b', sofa: '1b', entrada: '1b', fondo: '1b' } };
+const deZona = (z, p) => { const q = z && MEZCLAS[idea.m]?.[z[0]]; if (!q || (q === '1b' && z[1] === 'a')) return null; return q === 2 ? mezclar(p[2], p[0], .6) : p[1]; };
+const muros = p => { const q = lista.find(l => l.c === p); return idea.m !== 'm6' || !q || q.id === 'tuya' ? [p[0], null] : [q.pared || mezclar(p[1], p[0], .62), mezclar(p[2], p[3], .5)]; };
 function pintar(p) { // aplica los colores a los materiales
   if (pintada === p) return; pintada = p; const mu = muros(p);
   for (const z of piezas) {
-    z.mat.color.copy(color.set((z.muro !== undefined && mu[z.muro]) || (z.papel >= 0 ? p[z.papel] : z.fijo))).multiplyScalar(z.k);
+    z.mat.color.copy(color.set(deZona(z.zona, p) || (z.muro !== undefined && mu[z.muro]) || (z.papel >= 0 ? p[z.papel] : z.fijo))).multiplyScalar(z.k);
     if (z.arte) { const t = pintarArte(z.arte, p), tenia = !!z.mat.map; if (!z.propia) z.propia = new Map(); let q = z.propia.get(t);
       if (!q) { q = t.clone(); q.repeat.set(z.uv[0], z.uv[0]); q.offset.set(z.uv[1], z.uv[2]); q.wrapS = q.wrapT = T.RepeatWrapping; q.needsUpdate = true; z.propia.set(t, q); }
       z.mat.map = q; if (!tenia) z.mat.needsUpdate = true; }
@@ -222,7 +248,7 @@ const TUYA = lista.length - 1; const DECIDIDA = lista.findIndex(p => p.id === 'a
 const claro = h => { color.set(h); return .2126 * color.r + .7152 * color.g + .0722 * color.b; };
 function pintarInterfaz() {
   const act = comparando && lado === 'B' ? paletaB : paletaA, p = lista[act], s = document.documentElement.style;
-  $('b-paredes').hidden = p.id === 'tuya'; s.setProperty('--muro', p.c[0]); s.setProperty('--gabinete', p.c[4]); s.setProperty('--sobre', claro(p.c[4]) > .2 ? '#17160f' : '#fff');
+  s.setProperty('--muro', p.c[0]); s.setProperty('--gabinete', p.c[4]); s.setProperty('--sobre', claro(p.c[4]) > .2 ? '#17160f' : '#fff');
   $('idea').textContent = p.idea;
   [...$('paletas').children].forEach((b, i) => b.setAttribute('aria-pressed', i === act));
   $('n-izq').textContent = lista[paletaA].nombre; $('n-der').textContent = lista[paletaB].nombre;
@@ -240,16 +266,16 @@ function elegir(i, centrar = true) {
 const muestra = c => [muros(c)[0], c[4], c[12], c[8], c[2], c[5]].map(h => `<i style="background:${/^#[0-9a-f]{6}$/i.test(h) ? h : '#ccc'}"></i>`).join('');
 $('paletas').innerHTML = lista.map((p, i) => `<button data-i="${i}"${i === DECIDIDA ? ' class="decidida"' : ''}><span>${muestra(p.c)}</span>${p.nombre}${i === DECIDIDA ? ' <em>Elegida</em>' : ''}</button>`).join('');
 $('paletas').onclick = e => { const b = e.target.closest('button'); if (b) elegir(+b.dataset.i); };
-const paredes = () => { $('b-paredes').textContent = conColor ? 'Paredes: de color' : 'Paredes: claras'; $('b-paredes').setAttribute('aria-pressed', conColor); };
-$('b-paredes').onclick = () => {
-  conColor = !conColor; guardar('casa-paredes', conColor); paredes(); pintada = null; sucio = true; colaReflejos = [0, 1, 2, 3, 4];
-  lista.forEach((p, i) => { $('paletas').children[i].firstChild.innerHTML = muestra(p.c); });
-}; paredes();
+const paredes = () => { $('b-paredes').textContent = 'Paredes: ' + IDEAS.m.todas.find(t => t[0] === idea.m)[1].toLowerCase(); };
+function repintar() { // cambió la mezcla de paredes
+  paredes(); pintada = null; sucio = true; colaReflejos = [0, 1]; lista.forEach((p, i) => { $('paletas').children[i].firstChild.innerHTML = muestra(p.c); });
+}
+$('b-paredes').onclick = () => { if ($('ideas').hidden) $('b-ideas').click(); temaIdeas('m'); }; paredes();
 function verIdeas() { // muestra las ideas elegidas y marca lo que ocupan en el piso
   for (const o of capas) o.visible = o.userData.capa === idea[o.userData.capa[0]];
   for (let k = 0; k < G.length; k++) { if (G[k] === 4) G[k] = 2; if (G[k] === 5) G[k] = 0; }
   for (const k in idea) { const c = plano.capas[idea[k]]; if (c) { for (const i of c[1]) if (G[i] === 0) G[i] = 5; for (const i of c[0]) if (G[i] === 2 || G[i] === 3) G[i] = 4; } }
-  fondoPlano = null; verFamilia();
+  fondoPlano = null; reubicar(); sucio = true;
 }
 const vista = k => IDEAS[k].todas.find(t => t[0] === idea[k])[3] || IDEAS[k].vista;
 let deNoche = false; const mapasNoche = {};
@@ -260,8 +286,9 @@ async function verNoche(v = deNoche) { // de noche el patio se alumbra solo con 
   uNoche.value = v ? 1 : 0; cielo = v ? cieloNoche : cieloDia; document.body.classList.toggle('noche', v); colaReflejos = [0, 3, 4]; sucio = true;
 }
 $('i-noche').onclick = () => { verNoche(!deNoche); mirar(vista('l')); };
+const centrar = b => b?.parentNode.scrollTo({ left: b.offsetLeft - b.parentNode.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2 });
 function temaIdeas(k) { // un tema a la vez
-  $('ideas').dataset.de = k; for (const b of $('i-temas').children) b.setAttribute('aria-pressed', b.dataset.t === k); for (const q in IDEAS) $('g-' + q).hidden = q !== k; mirar(vista(k));
+  $('ideas').dataset.de = k; for (const b of $('i-temas').children) b.setAttribute('aria-pressed', b.dataset.t === k); for (const q in IDEAS) $('g-' + q).hidden = q !== k; for (const q of ['temas', k]) centrar($('i-' + q).querySelector('[aria-pressed=true]')); mirar(vista(k));
 }
 $('i-temas').onclick = e => { const b = e.target.closest('button'); if (b) temaIdeas(b.dataset.t); };
 function pintarIdeas() {
@@ -270,23 +297,17 @@ function pintarIdeas() {
 function cerrarIdeas() { $('ideas').hidden = true; document.body.classList.remove('jardin'); $('b-ideas').setAttribute('aria-pressed', false); sucio = true; }
 for (const k in IDEAS) {
   $('i-' + k).innerHTML = IDEAS[k].todas.map(t => `<button type="button" data-i="${t[0]}">${t[1]}</button>`).join('');
-  $('i-' + k).onclick = e => { const b = e.target.closest('button'); if (!b) return; idea[k] = b.dataset.i; guardar('casa-ideas', idea); verIdeas(); pintarIdeas(); b.scrollIntoView({ inline: 'center', block: 'nearest' }); colaReflejos = [0, 3]; if (k === 'l') verNoche(true); mirar(vista(k)); };
+  $('i-' + k).onclick = e => { const b = e.target.closest('button'); if (!b) return; idea[k] = b.dataset.i; guardar('casa-ideas', idea); verIdeas(); pintarIdeas(); b.scrollIntoView({ inline: 'center', block: 'nearest' }); colaReflejos = [0, 3]; if (k === 'l') verNoche(true); if (k === 'm') repintar(); mirar(vista(k)); };
 }
 $('b-ideas').onclick = () => {
   if (!$('ideas').hidden) return cerrarIdeas();
-  const k = yo.y > 5.5 ? 's' : 'p'; jardin?.cerrar(); $('ayuda').hidden = $('editor').hidden = true; if (comparando) $('b-comparar').click();
+  const k = yo.y > 5.5 ? 'm' : 'p'; jardin?.cerrar(); $('ayuda').hidden = $('editor').hidden = true; if (comparando) $('b-comparar').click();
   $('ideas').hidden = false; document.body.classList.add('jardin'); $('b-ideas').setAttribute('aria-pressed', true); pintarIdeas(); temaIdeas(k);
 };
 $('i-listo').onclick = cerrarIdeas; pintarIdeas();
-function verFamilia() { // muestra u oculta a la familia y libera su lugar al caminar
-  for (const o of familia) o.visible = conFamilia && (!o.userData.asa || idea.a === 'a1'); // quien asa solo sale con el asador en uso
-  const b = $('b-familia'); b.setAttribute('aria-pressed', conFamilia); b.textContent = conFamilia ? 'Familia: sí' : 'Familia: no';
-  for (let k = 0; k < G.length; k++) { if (G[k] === 3) G[k] = 2; }
-  if (conFamilia) for (const [x, y, r] of PARADOS) if (x !== 1.04 || idea.a === 'a1') for (let j = Math.floor((y - r) / .05); j <= (y + r) / .05; j++) for (let i = Math.floor((x - r) / .05); i <= (x + r) / .05; i++) if (G[j * GX + i] === 2 && Math.hypot((i + .5) * .05 - x, (j + .5) * .05 - y) < r) G[j * GX + i] = 3;
+function reubicar() { // si lo nuevo cae donde estás parado, te mueve al lugar libre más cercano
   camino = null; if (!libre(yo.x, yo.y)) { const c = cercano(yo.x, yo.y); yo.x = (c[0] + .5) * .05; yo.y = (c[1] + .5) * .05; }
-  sucio = true;
 }
-$('b-familia').onclick = () => { conFamilia = !conFamilia; guardar('casa-familia', conFamilia); verFamilia(); colaReflejos = [0, 1, 2, 3, 4]; };
 $('b-todas').onclick = () => {
   const v = document.body.classList.toggle('todas'); $('b-todas').textContent = v ? 'Ver menos' : `Ver las ${PALETAS.length} paletas`; $('b-todas').setAttribute('aria-expanded', v);
   $('paletas').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -312,8 +333,8 @@ const libre = (x, y) => { const i = Math.floor(x / .05), j = Math.floor(y / .05)
 const piso = y => y < 4.95 ? -.15 : y < 5.5 ? -.01 : y < 14.25 ? 0 : -.1;
 const yo = { x: 2.25, y: 6.3, a: -6, b: -7, h: 1.5 }; // a: giro en grados (0 = hacia el fondo), b: arriba/abajo
 const CUARTOS = [
-  ['Patio', 1.95, .55, 3, -7, 3], ['Asador', 1.75, 1.75, -139, -11, 3], ['Sala', 1.95, 6.3, 9, -9, 0], ['TV y entrada', 1.75, 9.35, 180, -7, 0], ['Perros', 2.3, 8.95, 37, -29, 0],
-  ['Comedor', 2.15, 11.5, -37, -12, 1], ['Cocina', 1.98, 13.3, innerWidth > innerHeight * 1.2 ? 100 : 74, innerWidth > innerHeight * 1.2 ? -11 : -17, 1], ['Electrodomésticos', 1.35, 15.35, 84, -14, 2], ['Cuarto exterior', 2.75, 14.75, -42, -9, 2], ['Baño', 3.4, 6.35, 181, -14, 4]];
+  ['Patio', 1.95, .55, 3, -7, 3], ['Asador', 1.85, 1.8, -126, -17, 3], ['Sala', 1.95, 6.3, 9, -9, 0], ['TV y entrada', 1.75, 9.35, 180, -7, 0], ['Perros', 2.3, 8.95, 37, -29, 0],
+  ['Comedor', 2.15, 11.5, -37, -12, 1], ['Cocina', 1.98, 13.3, innerWidth > innerHeight * 1.2 ? 100 : 74, innerWidth > innerHeight * 1.2 ? -11 : -17, 1], ['Electrodomésticos', 1.35, 15.35, 84, -14, 2], ['Cuarto exterior', 2.75, 14.75, -42, -9, 2], ['Filtro de agua', 2.35, 16.3, -147, -19, 2], ['Baño', 3.4, 6.35, 181, -14, 4]];
 $('cuartos').innerHTML = CUARTOS.map((c, i) => `<button data-i="${i}">${c[0]}</button>`).join('');
 $('cuartos').onclick = e => { const b = e.target.closest('button'); if (b) ir(+b.dataset.i); };
 function cercano(x, y, max = 60) {
@@ -451,9 +472,9 @@ function fondear(i) { // en la maqueta el fondo es un tono oscuro de los gabinet
 function dibujar() {
   if (comparando) {
     const w = Math.round(ancho * corte); R.setScissorTest(true);
-    fondear(paletaA); pintar(lista[paletaA].c); R.setScissor(0, 0, w, alto); R.render(escena, cam);
-    fondear(paletaB); pintar(lista[paletaB].c); R.setScissor(w, 0, ancho - w, alto); R.render(escena, cam); R.setScissorTest(false);
-  } else { fondear(paletaA); pintar(lista[paletaA].c); R.render(escena, cam); }
+    fondear(paletaA); pintar(lista[paletaA].c); reflejar(); R.setScissor(0, 0, w, alto); R.render(escena, cam);
+    fondear(paletaB); pintar(lista[paletaB].c); reflejar(); R.setScissor(w, 0, ancho - w, alto); R.render(escena, cam); R.setScissorTest(false);
+  } else { fondear(paletaA); pintar(lista[paletaA].c); reflejar(); R.render(escena, cam); }
 }
 let antes = 0, lentos = 0, dicho = '';
 function cuadro(t) {
@@ -471,7 +492,7 @@ function cuadro(t) {
 try {
   plano = await cargar(); GY = plano.grid.length; GX = plano.grid[0].length; G = Uint8Array.from(plano.grid.join(''), Number); verIdeas();
   medir(); pmrem = new T.PMREMGenerator(R); const g = leer('casa-elegida'); paletaA = g === 10 ? TUYA : Number.isInteger(g) ? (lista[g] ? g : DECIDIDA) : lista.findIndex(p => p.id === g); // antes se guardaba el número
-  if (paletaA < 0 || leer('casa-decidida') !== lista[DECIDIDA].id) { paletaA = DECIDIDA; guardar('casa-decidida', lista[DECIDIDA].id); guardar('casa-elegida', lista[DECIDIDA].id); } // la que eligió la familia, una sola vez; después se respeta lo que cada quien pruebe
+  if (paletaA < 0 || leer('casa-decidida') !== lista[DECIDIDA].id) { paletaA = DECIDIDA; guardar('casa-decidida', lista[DECIDIDA].id); guardar('casa-elegida', lista[DECIDIDA].id); } // la que eligieron en casa, una sola vez; después se respeta lo que cada quien pruebe
   const h = window.claude?.hot, inicio = d => { if (d?.yo) { Object.assign(yo, d.yo); if (lista[d.p]) paletaA = d.p; } };
   if (h?.ready) await h.ready(inicio); h?.snapshot?.(() => ({ yo: { ...yo }, p: paletaA }));
   if (!libre(yo.x, yo.y)) ir(1);
@@ -480,7 +501,7 @@ try {
   crearJardin({ bajar, textura, conLuz: (m, a, b) => conLuz(m, a, b, true), raiz, reflejos: cuartosMat[3], redibujar: () => { sucio = true; }, mirar, guardar, leer, alAbrir: () => { cerrarIdeas(); $('ayuda').hidden = $('editor').hidden = true; if (comparando) $('b-comparar').click(); } })
     .then(async j => { await bajar('capas.glb').then(b => armar(b)).then(() => { pintada = null; verIdeas(); colaReflejos.push(0); }).catch(e => { console.error(e); $('b-ideas').hidden = true; }); return j; })
     .then(j => { jardin = casa.jardin = j; colaReflejos.push(3); }).catch(e => { console.error(e); $('b-plantas').hidden = true; });
-  window.casa = { yo, orb, ir, elegir, verMaqueta, lista, R, medir }; // para pruebas
+  window.casa = { yo, orb, ir, elegir, verMaqueta, lista, R, medir, escena }; // para pruebas
 } catch (e) {
   console.error(e); $('barra').hidden = true;
   $('carga-texto').textContent = R?.getContext?.() ? 'No se pudo cargar la casa. Revisa tu conexión y vuelve a abrir la página.' : 'Este navegador no puede mostrar 3D. Prueba con Chrome, Edge o Safari actualizado.';

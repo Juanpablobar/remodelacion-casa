@@ -578,14 +578,7 @@ CAMS={ # loc, yaw(deg from +y, + = toward +x), shift_y, portrait, extra exposure
  'cuarto2':((1.0,14.62,1.38),50,-.10,0,0),
  'bano':((3.31,6.47,1.42),178,-.13,1,.1),
  'patio':((1.75,-1.25,1.45),3,.02,0,0)}
-# la familia, en muñecos 3D (persona.py modela cada uno)
 import os as _os
-if _os.environ.get('FAM'):
-    exec(open('/root/w/persona_mesh.py').read())
-    with Group((3.32-.10,7.90,0),-90):persona('A')
-    with Group((2.58,2.45,-.15),12):persona('B',True)
-    with Group((2.62,11.98,0),200):persona('C')
-    with Group((1.04,.62,-.15),200):persona('D')
 _v=_os.environ.get('VAR')
 if _v:
     exec(open('/root/w/capas.py').read())

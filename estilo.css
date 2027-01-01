@@ -31,7 +31,7 @@ progress::-webkit-progress-bar{background:#fff5}progress::-webkit-progress-value
 
 #abajo{position:fixed;z-index:3;left:0;right:0;bottom:0;padding:0 0 max(12px,env(safe-area-inset-bottom));pointer-events:none}
 #abajo>*{pointer-events:auto}
-#encima{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:0 14px 8px;pointer-events:none}.opciones{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.opciones button{font-size:14px;padding:0 12px;pointer-events:auto}#b-paredes[aria-pressed=true],#b-familia[aria-pressed=true]{background:var(--gabinete);color:var(--sobre)}
+#encima{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:0 14px 8px;pointer-events:none}.opciones{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.opciones button{font-size:14px;padding:0 12px;pointer-events:auto}
 body.todas #paletas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));max-height:min(46vh,420px);overflow-y:auto;touch-action:pan-y;padding:12px 14px;background:#0006;scrollbar-width:thin}
 body.todas #paletas button{width:auto;min-width:0}body.todas #cuartos{margin-bottom:6px}
 #idea{margin:0;color:#fff;font-weight:500;text-shadow:0 1px 8px #000b,0 0 2px #0009;pointer-events:none!important}
@@ -112,6 +112,6 @@ body.maqueta #plano,body.maqueta #palanca{display:none}
 @media(max-width:560px){#idea{visibility:hidden;width:0;white-space:nowrap}}
 @media(max-width:560px){.opciones{gap:5px}.opciones button{font-size:13px;padding:0 9px}}
 
-#ideas .grupo{display:grid;gap:6px;min-width:0}#ideas .grupo p{margin:0;padding:0 14px;font-size:14px;line-height:1.35}#i-temas{padding-bottom:8px;border-bottom:1px solid #0000001c}#b-ideas[aria-pressed=true]{background:var(--gabinete);color:var(--sobre)}@media(max-width:560px){.opciones{max-width:236px}#b-paredes{order:1}#b-familia{order:2}#b-todas{order:3}}
+#ideas .grupo{display:grid;gap:6px;min-width:0}#ideas .grupo p{margin:0;padding:0 14px;font-size:14px;line-height:1.35}#i-temas{padding-bottom:8px;border-bottom:1px solid #0000001c}#b-ideas[aria-pressed=true]{background:var(--gabinete);color:var(--sobre)}@media(max-width:560px){.opciones{max-width:236px}#b-paredes{order:1}#b-todas{order:2}}
 
 #paletas .decidida{order:-1}#paletas em{font-style:normal;font-weight:700;font-size:12px;margin-left:4px;opacity:.85}
