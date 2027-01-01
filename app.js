@@ -206,7 +206,7 @@ const libre = (x, y) => { const i = Math.floor(x / .05), j = Math.floor(y / .05)
 const piso = y => y < 4.95 ? -.15 : y < 5.5 ? -.01 : y < 14.25 ? 0 : -.1;
 const yo = { x: 2.25, y: 6.3, a: -6, b: -7, h: 1.5 }; // a: giro en grados (0 = hacia el fondo), b: arriba/abajo
 const CUARTOS = [
-  ['Patio', 1.2, .5, 9, -2, 3], ['Sala', 2.3, 6.35, -8, -9, 0], ['TV y entrada', 1.62, 10.4, 180, -7, 0], ['Perros', 1.95, 8.6, 33, -14, 0],
+  ['Patio', 1.0, .4, 3, -4, 3], ['Sala', 2.3, 6.35, -8, -9, 0], ['TV y entrada', 1.62, 10.4, 180, -7, 0], ['Perros', 2.2, 8.65, 35, -40, 0],
   ['Comedor', 2.75, 12.05, -58, -11, 1], ['Cocina', 1.98, 13.75, 132, -8, 1], ['Lavado', 2.75, 14.75, -42, -7, 2], ['Lavadero', 1.45, 15.0, 48, -9, 2], ['Baño', 3.4, 6.35, 181, -14, 4]];
 $('cuartos').innerHTML = CUARTOS.map((c, i) => `<button data-i="${i}">${c[0]}</button>`).join('');
 $('cuartos').onclick = e => { const b = e.target.closest('button'); if (b) ir(+b.dataset.i); };

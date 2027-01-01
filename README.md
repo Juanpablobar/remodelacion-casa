@@ -32,6 +32,6 @@ y abre http://localhost:8000. No necesita instalación ni compilación.
 
 ## Volver a generar el modelo
 
-Solo hace falta si cambian los muebles o los muros. En `fuente/`, con Python y `pip install bpy pyoidn numpy pillow`, en este orden: `collect.py`, `prep.py`, `bake.py` (con `V 160 1`, `P 64 1` e `I 64 1`) y `export.py`. Las rutas dentro de los scripts apuntan a la carpeta de trabajo original y hay que ajustarlas.
+Solo hace falta si cambian los muebles o los muros. En `fuente/`, con Python y `pip install bpy pyoidn numpy pillow`, en este orden: `perros.py a` y `perros.py b` (los dos perritos; también pide `scikit-image`), `collect.py`, `prep.py`, `bake.py` (con `V 160 1`, `P 64 1` e `I 64 1`) y `export.py`. Las rutas dentro de los scripts apuntan a la carpeta de trabajo original y hay que ajustarlas.
 
 Muebles, plantas y texturas: [Poly Haven](https://polyhaven.com) y [ambientCG](https://ambientcg.com), licencia CC0.

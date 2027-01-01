@@ -110,7 +110,7 @@ for o in OUT:
         mn=o['mats'][m] if m<len(o['mats']) else None
         if mn is None:continue
         s=o['mi']==m;t=o['tl'][s];g=G[(mn,r,-1)];g['p'].append(o['w'][t].reshape(-1,3));g['n'].append(o['n'][t].reshape(-1,3));u=surfuv(o,t,tn[s],mn);g['u'].append(u.reshape(-1,2));g['l'].append(np.zeros((len(t)*3,2)))
-        if k in('lathe','curtain','throw','q','back') and META.get(mn,{}).get('kind')!='emis':
+        if k in('lathe','curtain','throw','q','back','roofp') and META.get(mn,{}).get('kind')!='emis':
             t2=t[:,::-1];g['p'][-1]=g['p'][-1]+g['n'][-1]*.0002;n2=-o['n'][t2].reshape(-1,3);g['p'].append(o['w'][t2].reshape(-1,3)+n2*.0002);g['n'].append(n2);g['u'].append(surfuv(o,t2,tn[s],mn).reshape(-1,2));g['l'].append(np.zeros((len(t)*3,2)))
 R=[]
 for (mn,r,at),g in G.items():
@@ -147,7 +147,7 @@ r=3;D=occ.copy()
 for dy in range(-r,r+1):
     for dx in range(-r,r+1):
         if dx*dx+dy*dy<=r*r+1:D|=np.roll(np.roll(occ,dy,0),dx,1)
-seen=np.zeros_like(D);st=[(int(9.3/C),int(1.0/C))];assert not D[st[0]],'start blocked'
+seen=np.zeros_like(D);st=[(int(9.9/C),int(1.5/C))];assert not D[st[0]],'start blocked'
 while st:
     y,x=st.pop()
     if seen[y,x] or D[y,x]:continue

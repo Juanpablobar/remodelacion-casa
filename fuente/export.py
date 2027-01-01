@@ -64,13 +64,15 @@ for r in R:
         if mn=='pfloor':
             Image.open('/root/w/tex/patio.jpg').convert('RGB').resize((1024,1024),Image.LANCZOS).save(S+'t/patio.jpg',quality=84);d.update(tex='patio.jpg',c='#FFFFFF')
         if mn in('jar','glass','water'):d['a']=.3 if mn!='water' else .55
+        if mn=='glass':d['a']=.40;d['c']='#DFEAEE';d['r']=.15 # techo de policarbonato
         i=role(d['c'])
         if i>=0:d['p']=i
     elif mn in AS:
         a=AS[mn];d['r']=.55 if any(x in mn for x in('leav','cala','anth','plant')) else .5 if 'wine' not in mn else .15;d['ds']=int(any(x in mn for x in('leav','cala','anth','fern','plant_04')))
+        if mn.startswith('perro_'):d['r']=a['rough'];d['ds']=0
         if a['tex']:
             b=os.path.basename(a['tex']);n=re.sub(r'_diff.*','',b);dr=os.path.dirname(a['tex']);al=[f for f in glob.glob(dr+f'/{n}_alpha*')+glob.glob(dr+f'/{n}_opacity*')]
-            sz=1024 if any(x in mn for x in('pachira_aquatica_01_l','calathea','fern')) else 512;im=load(a['tex'],sz)
+            sz=1024 if any(x in mn for x in('perro_','pachira_aquatica_01_l','calathea','fern')) else 512;im=load(a['tex'],sz)
             if al and 'wine' not in mn:
                 im.putalpha(load(al[0],sz,'L'));im.save(S+f't/{n}.webp',quality=82);d.update(tex=n+'.webp',at=1)
             else:im.save(S+f't/{n}.jpg',quality=82);d['tex']=n+'.jpg'

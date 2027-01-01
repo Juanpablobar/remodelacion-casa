@@ -182,6 +182,25 @@ def hungchair(y,z,m,x=.0):
     box(x+.078,y-.155,z+.10,x+.098,y+.155,z+.52,m,.01)
     for s_ in(-1,1):cyl((x,y+s_*.09,z+.83),(x+.09,y+s_*.09,z+.83),.008,BLACK);cyl((x+.09,y+s_*.09,z+.83),(x+.09,y+s_*.09,z+.86),.008,BLACK)
 # ---------- SALA
+def sillon(m,cj,wd=.80):
+    # respaldo envolvente sobre patas delgadas; frente = -y
+    R=wd/2;n,k=64,20;v=[];f=[];A=math.radians(128)
+    for i in range(n+1):
+        t=i/n;a=-A+2*A*t;e=abs(2*t-1);top=.76-.20*(e**2.2);bot=.20;th=.055;en=max(0,min(1,(1-e)/.06));en=(1-(1-en)**2)**.5
+        c=Vector((math.sin(a)*(R-th)*1.0,math.cos(a)*(R-th)*.97,0))
+        for j in range(k):
+            b=2*math.pi*j/k;cs,sn=math.cos(b),math.sin(b);sq=lambda x,p:math.copysign(abs(x)**p,x)
+            rr=th*sq(cs,.75)*max(.25,en);z=(top+bot)/2+(top-bot)/2*sq(sn,.38)*(.90+.10*en);q_=c*(1+(rr+.05*(z-bot)*.6)/(R-th));v.append((q_.x,q_.y,z))
+    for i in range(n):
+        for j in range(k):f.append((i*k+j,i*k+(j+1)%k,(i+1)*k+(j+1)%k,(i+1)*k+j))
+    f.append(tuple(range(k))[::-1]);f.append(tuple(n*k+j for j in range(k)));meshobj('sillon',v,f,m,True)
+    def disc(r0,z0,z1,rd,yy,sy):
+        pr=[(0,z0),(r0-rd,z0)]+[(r0-rd+rd*math.sin(u*q/8),z0+rd-rd*math.cos(u*q/8)) for u in range(1,9)]+[(r0-rd+rd*math.cos(u*q/8),z1-rd+rd*math.sin(u*q/8)) for u in range(0,9)]+[(r0*.5,z1+.012),(0,z1+.016)]
+        o=lathe(pr,m,(0,yy,0),n=56,sy=sy,name='sillon2')
+    disc(R-.075,.19,.30,.03,-.01,1.0);disc(R-.085,.30,.45,.055,-.045,1.05)
+    for sx in(-1,1):
+        for y in(-.22,.20):cyl((sx*.21,y,.20),(sx*.27,y*1.22,0),.016,OAKV,.010)
+    place(pillow(.38,.14,cj,61,.30),(.02,.135,.585),(68,0,6))
 def sofa(m,wd=2.0,dp=.92,nc=2):
     # local: x along width, front = -y
     box(-wd/2+.06,-dp/2+.05,.17,wd/2-.06,dp/2-.03,.26,m,.03)
@@ -195,15 +214,16 @@ def sofa(m,wd=2.0,dp=.92,nc=2):
     place(soft(wd-.1,.15,.58,m,.05,.01,.004,seed=9),(0,dp/2-.09,.47))
 def dogbed(m,inner,r=.31,seed=0):
     # donut: lumpy torus + cushion
-    v=[];f=[];n,k=96,24;Rr=.095
+    v=[];f=[];n,k=96,24;Rr=.072
     for i in range(n):
         a=2*math.pi*i/n;s=1-.16*math.exp(-((a-4.71)/.35)**2)*1.6
         for j in range(k):
             b=2*math.pi*j/k;rr=Rr*(1+.10*noise.noise(Vector((math.cos(a)*3+seed,math.sin(a)*3,b*.4))))*(1+.03*math.sin(a*14+seed))
-            v.append(((r-Rr+rr*math.cos(b))*math.cos(a),(r-Rr+rr*math.cos(b))*math.sin(a),max(.004,.085*s+rr*s*.95*math.sin(b))))
+            v.append(((r-Rr+rr*math.cos(b))*math.cos(a),(r-Rr+rr*math.cos(b))*math.sin(a),max(.004,.080*s+rr*s*.95*math.sin(b))))
         for j in range(k):f.append((i*k+j,((i+1)%n)*k+j,((i+1)%n)*k+(j+1)%k,i*k+(j+1)%k))
     meshobj('bed',v,f,m,True)
     lathe([(0,.10),(.08,.102),(.16,.095),(.22,.07),(.24,.03),(.24,.004)],inner,n=48)
+exec(open('/root/w/perros_mesh.py').read())
 def bowl(x,y,z,r=.07,fill=None):
     lathe([(0,.004),(r*.8,.004),(r*1.08,.0),(r,.055),(r*1.02,.058),(r*.94,.055),(r*.8,.012),(0,.01)],STEEL,(x,y,z))
     if fill:lathe([(0,.045),(r*.93,.043)],fill,(x,y,z))
@@ -217,6 +237,7 @@ if on('sala','sala2','perros','cocina','cocina2','refri','patio'):
     with Group((.93,6.31,0),180):
         sofa(fab('sofa2','#97A286',1.9,.25,'cotton_jersey'),1.62)
         place(pillow(.44,.16,PC,21),(-.50,.02,.62),(68,6,12));place(pillow(.44,.16,PT_,22),(.50,.02,.62),(68,-6,-12))
+    with Group((.70,9.10,0),42):sillon(fab('sillon','#CDA469',1.75,.3,'cotton_jersey'),PC)
     for x,y,m,s_ in((.27,7.42,BOUCT,31),(.27,8.0,BOUCLE,32)):place(soft(.42,.42,.34,m,.075,.015,.003,s_),(x,y,.175))
     with Group((3.32,7.88,0),-90):
         sofa(SOFA,2.3,nc=3)
@@ -290,8 +311,8 @@ if on('sala','sala2','perros','cocina','cocina2','refri','patio'):
     box(2.11,9.54,.15,3.79,10.225,.19,OAK,.006);box(2.13,9.56,.143,3.77,9.57,.15,LED);light('AREA',(2.95,9.75,.14),1.2,'#FFC98C',1.5,(0,0,0),sy=.03)
     with Group((2.80,9.88,.19),12):dogbed(BOUCLE,PT_,.30,1)
     with Group((3.42,9.88,.19),-20):dogbed(BOUCT,PC,.33,5)
-    with Group((2.86,9.90,.29)):place(pillow(.26,.09,PS,8,.18),(-.02,.12,.09),(40,0,10))
-    with Group((3.47,9.90,.29)):place(pillow(.3,.10,PM,6,.2),(.03,.14,.10),(45,0,-12))
+    with Group((2.80,9.88,.19),-16):perro('a')
+    with Group((3.42,9.88,.19),-24):perro('b')
     bowl(2.29,9.72,.192,.075,KIB);bowl(2.29,9.98,.192,.075,WATER)
     shelf('x-',W,9.12,9.46,.92,.22);asset('containers-and-storage/wicker_basket_01',(3.68,9.29,.95),90,.7)
     for i,(c,x,y) in enumerate((('#C4714B',3.66,9.27),('#8f9a80',3.71,9.33),('#CF9A4B',3.68,9.22))):lathe([(0,-.035),(.02,-.03),(.035,0),(.02,.03),(0,.035)],mat('ball%d'%i,c,.8),(x,y,1.05))
@@ -343,7 +364,11 @@ if on('cocina','cocina2','refri','sala','cuarto','perros'):
     for i in range(3):
         y=13.82+.12*i;cyl((3.64,y,1.5),(3.64,y,1.47),.004,BLACK);lathe([(.032,-.085),(.036,-.04),(.036,0),(.032,0),(.03,-.08),(0,-.08)],(CERAM,POTT,CERAM)[i],(3.64,y,1.465))
     # hood : plaster/oak box
-    box(3.40,12.56,1.62,W,13.24,1.72,BLACK,.004);box(3.52,12.70,1.72,W,13.10,H2,BLACK,.004)
+    extr([(3.33,1.605),(W-.01,1.605),(W-.01,1.715),(3.42,1.715),(3.33,1.645)],'y',12.53,13.27,STEEL);box(3.37,12.57,1.600,3.76,13.23,1.606,BLK)
+    for i in range(4):box(3.366,13.02+.035*i,1.668,3.376,13.04+.035*i,1.678,BLK)
+    box(3.44,12.60,1.597,3.50,12.72,1.601,DISC);box(3.44,13.08,1.597,3.50,13.20,1.601,DISC)
+    cab(12.522,13.278,1.72,2.2,U,OAKV,2,None)
+    for y in(12.868,12.932):cyl((U-.045,y,1.76),(U-.045,y,1.90),.005,BRASS,n=10);[cyl((U-.045,y,z),(U-.02,y,z),.004,BRASS,n=8) for z in(1.775,1.885)]
     for a,b_ in((Y0,12.5),(13.3,14.15)):box(3.74,a,1.488,3.76,b_,1.4985,LED);light('AREA',(3.66,(a+b_)/2,1.48),2.0,'#FFD09A',b_-a,(0,0,90),sy=.03)
     light('AREA',(3.6,12.9,1.6),1.6,'#FFE0B8',.4)
     # props
@@ -525,24 +550,56 @@ if on('patio'):
         for a in((3.1,y0,3.18,y1),(3.18,y0,W,y0+.08),(3.18,y1-.08,W,y1)):wallbox(a[0],a[1],G,a[2],a[3],.33,TW)
         wallbox(3.18,y0+.08,G,W,y1-.08,.26,SOIL)
     planter(.25,3.0);planter(3.65,4.18)
-    for a in((3.04,.25,.33,3.24,3.0,.365),):box(*a,OAK,.006)
+    for a in((3.04,.25,.33,3.24,3.0,.365),):box(*a,QUARTZ,.006)
     for i,(y,s) in enumerate(((.55,.95),(1.15,.75),(1.75,1.0),(2.35,.8),(2.8,.9))):asset('nature/fern_02',(3.5,y,.25),i*77,s*.75,['fern_02_b' if i%2 else 'fern_02_c'],center=True)
     for i,y in enumerate((.8,1.5,2.1,2.65)):cala(3.5,y,.25,1.25+.1*(i%2),'_a' if i%2 else '_b',i*60)
     asset('nature/anthurium_botany_01',(3.48,3.92,.26),0,1.0,['01_a'],center=True)
     pach(3.52,1.95,.25,1.25,'d',20);pach(3.5,.75,.25,1.0,'d',200)
-    # wall trellis with lanterns, bistro set
+    # comedor de exterior: aluminio y madera sintética, todo lavable con manguera
     TK=texmat('teak','cherry_veneer',1.,tint='#D9A878',gray=.15,bright=1.0,rough=.55,bs=.15,rot=(0,0,math.pi/2))
     for i in range(6):box(.62+.125*i,1.9,G+.71,.735+.125*i,3.8,G+.735,TK,.004)
     for y in(2.1,3.6):
         for x in(.68,1.30):cyl((x,y,G),(x,y,G+.70),.018,BLACK)
         box(.66,y-.015,G+.68,1.32,y+.015,G+.71,BLACK)
-    box(.03,1.6,G+.36,.52,4.1,G+.40,OAK,.004)
-    for y in(1.8,2.85,3.9):box(.0,y-.02,G+.12,.02,y+.02,G+.36,BLACK,.002);cyl((.02,y,G+.15),(.40,y,G+.35),.013,BLACK)
-    for k in range(3):place(soft(.46,.81,.08,(PS,PC,PS)[k],.03,.012,.004,40+k),(.275,2.02+.83*k,G+.44))
-    for y,m,k in((1.85,PT_,51),(2.35,PC,52),(3.45,PM,53),(3.88,PT_,54)):place(pillow(.42,.14,m,k),(.13,y,G+.68),(0,74,0))
+    # banca volada de lamas (escurre) con cojines impermeables lisos
+    for i in range(4):box(.03+.123*i,1.6,G+.37,.135+.123*i,4.1,G+.40,TK,.004)
+    for y in(1.8,2.85,3.9):box(.0,y-.02,G+.12,.02,y+.02,G+.37,BLACK,.002);cyl((.02,y,G+.15),(.40,y,G+.36),.013,BLACK);box(.02,y-.015,G+.355,.50,y+.015,G+.37,BLACK)
+    VS=mat('lona1','#93A07F',.55);VC=mat('lona2','#F1E6D3',.55);VT=mat('lona3','#B9795F',.55)
+    for k in range(3):place(soft(.46,.81,.07,(VS,VC,VS)[k],.022,.006,.0015,40+k),(.275,2.02+.83*k,G+.435))
+    for y,m,k in((1.95,VT,51),(3.78,VT,54)):place(pillow(.40,.13,m,k),(.13,y,G+.66),(0,74,0))
+    # zócalo de loseta: la orina y el lodo se enjuagan, no llegan a la pintura
+    ZX=tiles('btpx','#A7AF95','#98A186','#D6D3C4',.15,.15,gap=.004,rough=.2,axes='yz',noise_col=.5,bs=.6,org=(0,.15));ZY=tiles('btpy','#A7AF95','#98A186','#D6D3C4',.15,.15,gap=.004,rough=.2,axes='xz',noise_col=.5,bs=.6,org=(0,.15))
+    zh=G+.45
+    wallbox(0,-.18,G-.01,.014,5.49,zh,ZX);wallbox(W-.014,-.18,G-.01,W,.25,zh,ZX);wallbox(W-.014,3.0,G-.01,W,3.65,zh,ZX)
+    wallbox(.014,5.476,G-.01,1.735,5.49,zh,ZY);wallbox(2.826,4.166,G-.01,2.84,4.985,zh,ZX)
+    wallbox(2.826,4.166,G-.01,3.1,4.18,zh,ZY)
+    for y0,y1 in((.25,3.0),(3.65,4.166)):wallbox(3.086,y0-.014,G-.01,3.1,y1+(.014 if y1<4 else 0),.325,ZX)
+    wallbox(3.1,.236,G-.01,W-.014,.25,.325,ZY);wallbox(3.1,3.0,G-.01,W-.014,3.014,.325,ZY);wallbox(3.1,3.636,G-.01,W-.014,3.65,.325,ZY)
+    # canaleta con rejilla para lluvia y lavado
+    box(2.90,.1,G-.004,3.02,4.12,G+.004,BLK)
+    for i in range(100):box(2.91,.13+.04*i,G+.003,3.01,.152+.04*i,G+.007,STEEL)
+    # baño de los perros: pasto sintético con charola, poste y llave con manguera
+    PA=texmat('pasto','curly_teddy_natural',.22,gray=1,tint='#7E9A57',bright=1.7,bs=.9,bd=.006,rough=.95)
+    box(3.12,3.04,G,3.77,3.61,G+.035,POTB,.006);box(3.15,3.07,G+.03,3.74,3.58,G+.052,PA,.008)
+    RJ=mat('poste','#C4714B',.35);box(3.515,3.385,G+.05,3.585,3.455,G+.31,RJ,.006)
+    cyl((W-.014,3.34,.52),(W-.075,3.34,.52),.011,BRASS);cyl((W-.07,3.34,.525),(W-.07,3.34,.46),.009,BRASS);cyl((W-.05,3.31,.555),(W-.05,3.37,.555),.007,BRASS)
+    cyl((W-.0,3.16,.92),(W-.10,3.16,.92),.03,BLACK)
+    for i in range(5):tube([(W-.03-.017*i,3.16+(.125+.004*(i%2))*math.cos(a),.86+(.155+.004*(i%2))*math.sin(a)) for a in[j*math.pi/6 for j in range(12)]],.009,mat('manguera','#4F6B4C',.45),True)
+    tube([(W-.07,3.34,.46),(W-.08,3.33,.40),(W-.07,3.26,.55),(W-.06,3.20,.71)],.009,MATS['manguera'])
+    # techo de policarbonato con caída hacia el frente y canalón
+    rz_=lambda y:2.32+(y-1.40)*.09
+    for x in(.05,1.93):
+        box(x-.03,1.42,G,x+.03,1.48,2.28,BLACK,.003);tube([(x,1.45,2.28),(x,3.2,rz_(3.2)-.03),(x,4.88,rz_(4.88)-.03)],.022,BLACK)
+    box(.02,1.42,2.25,1.96,1.48,2.31,BLACK,.003);box(.02,4.84,2.56,1.96,4.88,2.63,BLACK,.003)
+    for y in(2.55,3.7):box(.03,y-.018,rz_(y)-.045,1.95,y+.018,rz_(y)-.012,BLACK,.002)
+    for i in range(4):
+        x0=.0+.495*i;meshobj('roofp',[(x0+.008,1.36,rz_(1.36)),(x0+.487,1.36,rz_(1.36)),(x0+.487,4.88,rz_(4.88)),(x0+.008,4.88,rz_(4.88))],[(0,1,2,3)],GLASS)
+    for i in range(5):x0=.495*i;tube([(x0,1.36,rz_(1.36)+.006),(x0,3.1,rz_(3.1)+.006),(x0,4.88,rz_(4.88)+.006)],.010,STEEL)
+    extr([(1.28,2.22),(1.37,2.22),(1.37,2.31),(1.36,2.31),(1.36,2.23),(1.29,2.23),(1.29,2.31),(1.28,2.31)],'x',-.0,1.98,BLACK);cyl((1.955,1.325,2.22),(1.955,1.40,2.08),.02,BLACK);cyl((1.955,1.40,2.08),(1.985,1.45,G+.02),.02,BLACK)
+    # lámpara de metal bajo el techo
+    cyl((.98,2.85,2.42),(.98,2.85,1.72),.004,BLK);lathe([(.03,.16),(.07,.14),(.15,.05),(.17,0),(.165,0),(.145,.045),(.065,.13),(.03,.15)],BLACK,(.98,2.85,1.58));lathe([(0,-.03),(.03,-.02),(.035,.01),(.02,.05),(0,.05)],emis('bulb2','#FFD29A',16),(.98,2.85,1.62));light('POINT',(.98,2.85,1.56),9,'#FFC78C',.04)
+    lathe([(0,0),(.055,0),(.07,.09),(.062,.09),(.055,.07),(0,.07)],POTT,(.98,2.85,G+.735));asset('nature-5/potted_plant_04',(.98,2.85,G+.735+.0),30,.0001) if 0 else None;asset('nature/fern_02',(.98,2.85,G+.80),40,.34,['02_a'],center=True)
     for y,a_ in((2.25,88),(2.85,93),(3.45,90)):asset('furniture/outdoor_table_chair_set_01',(1.66,y,G),a_,1.0,['chair_01'],center=True)
-    asset('lighting/wooden_lantern_01',(.98,2.85,G+.735),20,.6);light('POINT',(.98,2.85,G+.85),1.5,'#FFB870',.03)
-    box(.55,1.7,G+.001,2.05,4.0,G+.010,JUTE,.004)
     # oak battens on left wall
     for i in range(7):box(.0,2.1,.35+.17*i,.025,4.2,.44+.17*i,OAK,.003)
     for y in(2.2,3.15,4.1):box(-.0,y-.02,.3,.02,y+.02,1.5,BLACK)
@@ -550,15 +607,16 @@ if on('patio'):
         lathe([(0,0),(.07,0),(.095,.15),(.085,.15),(.08,.13),(0,.13)],POTT if i%2 else POTW,(.13,y,z));asset('nature/fern_02' if i%2 else 'nature/calathea_orbifolia_01',(.13,y,z+.11),i*50,.55 if i%2 else .8,['02_a'] if i%2 else ['_b'],center=True)
     # entry pots
     macrame(.24,5.12,1.18,2.6,.13,.19,POTT,'fern',.42,30);macrame(1.76,5.14,1.42,2.6,.12,.17,POTW,'cala',.7,80)
-    box(1.88,5.06,-.009,2.72,5.44,.004,fab('mat2','#7d6a52',1.2,.25),.004)
+    box(1.88,5.06,-.009,2.72,5.44,.004,mat('hule','#2f302f',.8),.004)
+    for i in range(20):box(1.90+.0405*i,5.08,.003,1.925+.0405*i,5.42,.010,MATS['hule'])
     # wall sconce black near door + string lights
     for x in(1.75,):lathe([(0,0),(.05,0),(.05,.2),(0,.2)],BLACK,(x,5.44,1.62));light('SPOT',(x,5.42,1.6),14,'#FFC68A',.03,spot=100)
     lathe([(0,-.05),(.11,-.05),(.11,0)],SHADE,(2.4,4.9,2.52));light('POINT',(2.4,4.9,2.35),10,'#FFC68A',.08)
     BLB=emis('sb','#FFC47E',9)
-    for (x0,y0,z0_),(x1,y1,z1_) in(((0.02,.3,2.35),(3.3,4.18,2.45)),((W-.05,.3,2.35),(.3,4.88,2.5)),((.02,2.3,2.4),(3.78,2.5,2.4))):
+    for (x0,y0,z0_),(x1,y1,z1_) in(((1.96,1.45,2.28),(W-.05,.3,2.35)),((1.96,1.50,2.28),(W-.05,2.5,2.40)),((1.98,4.13,2.50),(W-.05,2.5,2.40))):
         pts=[(x0+(x1-x0)*s,y0+(y1-y0)*s,z0_+(z1_-z0_)*s-.38*4*s*(1-s)*.55) for s in[i/12 for i in range(13)]];tube(pts,.004,BLK)
         for p in pts[1:-1]:lathe([(0,-.075),(.018,-.065),(.026,-.045),(.02,-.02),(.01,0)],BLB,p,n=14)
-    for x,y in((0.02,.3),(W-.05,.3),(.02,2.3),(3.78,2.5)):cyl((x,y,1.7),(x,y,2.42),.012,BLACK)
+    for x,y in((W-.05,.3),(W-.05,2.5)):cyl((x,y,1.7),(x,y,2.42),.012,BLACK)
 if ROOM!='patio':
     wallbox(-30,-30,-.4,40,50,-.3,mat('grd','#8d8a80',.9));wallbox(-.3,-.2,-.2,W+.3,-.12,1.75,BLK)
     for i in range(6):wallbox(-9+4*i,-13,-.3,-5.05+4*i,-9,5.2,CREAM);wallbox(-7.0+4*i,-9.2,-.3,-5.05+4*i,-8.9,5.4,mat('nb','#B5694A',.9));wallbox(-8.6+4*i,-8.99,2.9,-7.6+4*i,-8.95,4.2,mat('wd','#2a3138',.2))
