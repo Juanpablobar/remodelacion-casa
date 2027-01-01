@@ -355,9 +355,8 @@ if on('cocina','cocina2','refri','sala','cuarto','perros'):
     wallbox(W-.008,Y0,.90,W,Y1,1.5,TILE);wallbox(W-.008,12.52,1.5,W,13.28,H2,TILE)
     # uppers
     U=3.45
-    cab(Y0,12.52,1.5,2.2,U,OAKV,1,None);cab(13.28,13.74,1.5,2.2,U,OAKV,1,None)
-    box(3.44,13.74,1.5,W,13.76,2.2,OAKV);
-    for z in(1.5,1.85,2.18):box(3.5,13.76,z,W,14.17,z+.022,OAK,.002)
+    cab(Y0,12.52,1.5,2.2,U,OAKV,1,None);cab(13.28,14.17,1.5,2.2,U,OAKV,2,None)
+    for y in(13.685,13.765):cyl((U-.045,y,1.56),(U-.045,y,1.70),.005,BRASS,n=10);[cyl((U-.045,y,z),(U-.02,y,z),.004,BRASS,n=8) for z in(1.575,1.685)]
     # utensil rail (nothing on the counter)
     cyl((3.755,12.56,1.40),(3.755,13.24,1.40),.007,BLACK);[cyl((3.79,y,1.40),(3.755,y,1.40),.006,BLACK) for y in(12.6,13.2)]
     for i,(l,wd_,mm) in enumerate(((.30,.030,OAKV),(.27,.034,STEEL),(.31,.026,OAKV),(.26,.036,BLK),(.29,.03,STEEL))):
@@ -378,9 +377,6 @@ if on('cocina','cocina2','refri','sala','cuarto','perros'):
     asset('food-and-kitchen/pot_enamel_01',(3.62,12.72,.932),70,1.05)
     asset('food-and-kitchen/ceramic_pot',(3.62,14.05,.90),0,.0001) if 0 else None
     asset('nature-5/potted_plant_04',(3.66,14.08,.90),40,.95);lathe([(0,0),(.033,0),(.033,.12),(.012,.14),(.012,.17),(0,.17)],mat('amber','#6b3a16',.1,Transmission_Weight=.7),(3.72,13.38,.90))
-    for i in range(4):lathe([(.022,.0),(.038,.03),(.04,.075),(.037,.075),(.034,.03),(0,.012)],CERAM if i%2 else POTT,(3.66,13.83+.1*i,1.523))
-    for i in range(6):lathe([(0,i*.012),(.05,i*.012),(.095,.02+i*.012),(.05,.005+i*.012)],CERAM,(3.65,13.88,1.873))
-    asset('decor-and-art/ceramic_vase_01',(3.66,14.07,1.873),0,.62)
     # refrigerador suelto: 3-4 cm a los lados, 10 arriba, sale de frente sin desmontar nada
     FA,FB=11.235,12.075;FM=(FA+FB)/2;box(3.1,FA,.03,W-.05,FB,1.80,STEEL,.01);xf=3.075
     ST2=mat('steel2','#85878B',.3,1)
@@ -455,6 +451,7 @@ if on('cuarto','cocina'):
     TB=tiles('ctile','#F1EBDF','#E9E2D3','#CFC6B6',.1,.1,gap=.003,rough=.15,axes='yz',noise_col=.3)
     # counter over masonry
     wallbox(3.12,14.95,z0,W,15.02,.78,WHITE);wallbox(3.12,15.55,z0,W,15.62,.78,WHITE);wallbox(3.12,16.13,z0,W,16.2,.78,WHITE);wallbox(3.14,15.0,.28,W,16.15,.33,OAK);box(3.08,14.93,.78,W,16.22,.82,OAK,.005);wallbox(W-.01,14.93,.82,W,17.02,1.45,TB)
+    wallbox(3.64,14.93,.82,W-.01,16.22,1.10,WHITE);box(3.625,14.925,1.10,W-.01,16.225,1.125,OAK,.004)
     for i,(y,z) in enumerate(((15.28,.33),(15.88,.33))):asset('containers-and-storage/wicker_basket_01',(3.42,y,z),90,1.15)
     # lavadero
     wallbox(3.12,16.22,.70,W,16.27,.86,QUARTZ);wallbox(3.12,16.97,.70,W,17.02,.86,QUARTZ);wallbox(3.12,16.27,.70,3.17,16.97,.86,QUARTZ);wallbox(3.12,16.22,.66,W,17.02,.70,QUARTZ);wallbox(3.14,16.24,z0,3.18,17.0,.66,SAGEC)
@@ -465,25 +462,7 @@ if on('cuarto','cocina'):
     for i in range(7):
         g=lathe([(0,0),(.045,0),(.045,.14),(0,.14)],JAR,(3.68,15.12+.14*i,1.578),n=28);lathe([(0,.142),(.047,.142),(.047,.165),(0,.165)],OAK,(3.68,15.12+.14*i,1.578),n=28);lathe([(0,.004),(.041,.004),(.041,.06+.012*(i*3%5)),(0,.06+.012*(i*3%5))],mat('gr%d'%i,['#D9B98A','#7A4B2A','#EFE6D2','#A34B32','#C9A24B','#5b6146','#E7D9B8'][i],.9),(3.68,15.12+.14*i,1.578),n=20)
     asset('nature-5/potted_plant_02',(3.66,15.3,1.908),0,.42);asset('containers-and-storage/wicker_basket_02',(3.64,15.78,1.908),90,.9)
-    asset('food-and-kitchen/jug_01',(3.6,15.1,.82),0,1);asset('food-and-kitchen/wooden_cutting_board',(3.76,15.5,.95),0,1.1,ry=82);asset('food-and-kitchen/wooden_bowl_01',(3.42,15.75,.82),0,.95)
-    for i in range(3):asset('food-and-kitchen/food_apple_01',(3.37+.07*i,15.75+.03*(i%2),.85),i*50,1)
-    # washer (left wall under window)
-    wx=1.09;box(.5,15.72,z0+.015,wx,16.32,.76,mat('wash','#F2F0EC',.3),.012);cc=(wx,16.02,.31)
-    def ring(r0,r1,d,m,x):
-        o=lathe([(r0,0),(r1,0),(r1,d),(r0,d),(r0,0)] if r0 else [(0,0),(r1,0),(r1,d),(0,d)],m,n=56);o.rotation_euler=(0,math.pi/2,0);o.location=(x,cc[1],cc[2]);return o
-    ring(.165,.215,.025,STEEL,wx);ring(0,.166,.012,mat('porth','#14181b',.05,Coat_Weight=1),wx);box(wx,15.78,.63,wx+.004,16.26,.72,SCREEN,.001);box(.5,15.62,.80,1.12,16.62,.83,OAK,.005)
-    box(.5,16.34,.12,1.10,16.6,.8,SAGEC,.004)
-    for i,c in enumerate((PC,PS,PT_)):place(soft(.3,.36,.055,c,.025,.006,.004,i),(.82,15.95,.86+.056*i))
-    lathe([(0,0),(.045,0),(.045,.19),(.018,.21),(.018,.25),(0,.25)],MATS.get('amber') or mat('amber2','#6b3a16',.15),(.70,16.4,.83))
-    # shelves left wall: pantry oak
-    for a in((.5,14.36,.10,.86,14.385,2.15),(.5,15.40,.10,.86,15.425,2.15)):box(*a,OAKV,.002)
-    for z in(.10,.46,.84,1.26,1.68,2.12):box(.5,14.385,z,.85,15.40,z+.025,OAK,.002)
-    for y,z in((14.65,.125),(15.1,.125),(14.65,.485)):asset('containers-and-storage/wicker_basket_01',(.68,y,z),90,1.05)
-    asset('containers-and-storage/wicker_basket_02',(.68,15.1,.485),0,1,['base'])
-    for i in range(6):
-        lathe([(0,0),(.055,0),(.055,.17),(0,.17)],JAR,(.68,14.5+.16*i,.865),n=28);lathe([(0,.172),(.057,.172),(.057,.195),(0,.195)],OAK,(.68,14.5+.16*i,.865),n=28);lathe([(0,.004),(.05,.004),(.05,.09+.01*(i*2%5)),(0,.09+.01*(i*2%5))],mat('gs%d'%i,['#E7D9B8','#A34B32','#D9B98A','#3d2a1c','#C9A24B','#EFE6D2'][i],.9),(.68,14.5+.16*i,.865),n=20)
-    asset('food-and-kitchen/wine_bottles_01',(.68,14.5,1.285),90,.95);asset('food-and-kitchen/ceramic_pot',(.68,15.15,1.285) if 0 else (.67,14.62,1.705),90,.55);asset('food-and-kitchen/pot_enamel_01',(.67,15.15,1.705),90,1.1)
-    for i in range(5):lathe([(0,i*.014),(.06,i*.014),(.11,.024+i*.014),(.06,.006+i*.014)],CERAM,(.68,15.22,1.285))
+    exec(open('/root/w/electro.py').read())
     # rail with aprons / rug
     box(1.75,15.2,z0+.001,2.65,16.6,z0+.012,JUTE,.004)
     lathe([(0,-.09),(.16,-.09),(.16,0)],SHADE,(2.2,15.8,2.42));light('POINT',(2.2,15.8,2.15),22,'#FFD6A6',.15);light('AREA',(2.2,15.8,2.40),14,'#FFE3C4',1.2)
