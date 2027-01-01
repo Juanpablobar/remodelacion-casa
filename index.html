@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=4">
+<link rel="stylesheet" href="estilo.css?v=5">
 </head>
 <body>
 <canvas id="vista" tabindex="0" aria-label="Recorrido 3D. Usa las flechas o W A S D para caminar y arrastra para mirar."></canvas>
@@ -44,6 +44,7 @@
   <p class="tel"><b>Caminar:</b> palanca de la izquierda, o toca el piso.</p>
   <p><b>Mirar:</b> arrastra la imagen.</p>
   <p><b>Ir a otro espacio:</b> botones de abajo<span class="pc"> o toca el plano</span>.</p>
+  <p><b>Paredes:</b> el botón "Paredes" cambia entre muros claros y muros del color de cada paleta.</p>
   <p><b>Plantas:</b> elige un lugar del patio y prueba plantas y flores. También puedes tocar una planta para cambiarla. El aviso para perros se basa en la lista de la ASPCA y otras fuentes; confírmalo con tu veterinario.</p>
   <p><b>Maqueta:</b> la casa vista desde arriba. Arrastra para girarla y toca un piso para entrar.</p>
   <p><b>Comparar:</b> dos paletas a la vez, con una línea que se arrastra.</p>
@@ -67,12 +68,12 @@
 </section>
 
 <footer id="abajo">
-  <div id="encima"><p id="idea" aria-live="polite"></p><button type="button" id="b-todas" aria-expanded="false" aria-controls="paletas"></button></div>
+  <div id="encima"><p id="idea" aria-live="polite"></p><div class="opciones"><button type="button" id="b-paredes" aria-pressed="false"></button><button type="button" id="b-todas" aria-expanded="false" aria-controls="paletas"></button></div></div>
   <div id="cuartos" class="fila"></div>
   <div id="paletas" class="fila" role="group" aria-label="Paletas de color"></div>
 </footer>
 
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

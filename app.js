@@ -2,8 +2,8 @@
 // en los mapas luz-I.jpg / luz-P.jpg para muros y muebles grandes, y por vértice para lo demás.
 // Los colores se aplican aquí, por eso se puede cambiar de paleta al momento.
 import * as T from 'three';
-import { PALETAS, EDITABLES } from './paletas.js?v=4';
-import { crearJardin } from './jardin.js?v=4';
+import { PALETAS, EDITABLES } from './paletas.js?v=5';
+import { crearJardin } from './jardin.js?v=5';
 
 const $ = id => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -116,7 +116,7 @@ async function cargar() {
       cuartosMat[x.room].push(m);
     }
     if (d.tex) { const t = tex[d.tex].clone(); t.repeat.set(x.uv[0], x.uv[0]); t.offset.set(x.uv[1], x.uv[2]); m.map = t; }
-    pz.mat = m; piezas.push(pz);
+    pz.mat = m; pz.muro = MUROS[M.name]; piezas.push(pz);
     const o = new T.Mesh(g, m); o.position.fromArray(n.translation); o.scale.setScalar(n.scale[0]); raiz.add(o); o.updateMatrixWorld(true); o.matrixAutoUpdate = false;
     mallas.push(o); if (x.at >= 0) solidas.push(o); else if (x.room === 5) fuera.push(o);
     o.userData = { cuarto: x.room, nombre: M.name };
@@ -142,11 +142,15 @@ function pintarArte(a, p) {
   }
   return t;
 }
-let pintada = null;
+let pintada = null, conColor = leer('casa-paredes') === true;
+// paredes de color: el tono de la pared de acento, aclarado; el patio toma el de la escalera
+const mezclar = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
+const MUROS = { white: 0, tw: 1, cream: 1 };
+const muros = p => { const q = lista.find(l => l.c === p); return !conColor || !q || q.id === 'tuya' ? [p[0], null] : [q.pared || mezclar(p[1], p[0], .62), mezclar(p[2], p[3], .5)]; };
 function pintar(p) { // aplica los colores a los materiales
-  if (pintada === p) return; pintada = p;
+  if (pintada === p) return; pintada = p; const mu = muros(p);
   for (const z of piezas) {
-    z.mat.color.copy(color.set(z.papel >= 0 ? p[z.papel] : z.fijo)).multiplyScalar(z.k);
+    z.mat.color.copy(color.set((z.muro !== undefined && mu[z.muro]) || (z.papel >= 0 ? p[z.papel] : z.fijo))).multiplyScalar(z.k);
     if (z.arte) { const t = pintarArte(z.arte, p), tenia = !!z.mat.map; if (!z.propia) z.propia = new Map(); let q = z.propia.get(t);
       if (!q) { q = t.clone(); q.repeat.set(z.uv[0], z.uv[0]); q.offset.set(z.uv[1], z.uv[2]); q.wrapS = q.wrapT = T.RepeatWrapping; q.needsUpdate = true; z.propia.set(t, q); }
       z.mat.map = q; if (!tenia) z.mat.needsUpdate = true; }
@@ -171,7 +175,7 @@ const TUYA = lista.length - 1;
 const claro = h => { color.set(h); return .2126 * color.r + .7152 * color.g + .0722 * color.b; };
 function pintarInterfaz() {
   const act = comparando && lado === 'B' ? paletaB : paletaA, p = lista[act], s = document.documentElement.style;
-  s.setProperty('--muro', p.c[0]); s.setProperty('--gabinete', p.c[4]); s.setProperty('--sobre', claro(p.c[4]) > .2 ? '#17160f' : '#fff');
+  $('b-paredes').hidden = p.id === 'tuya'; s.setProperty('--muro', p.c[0]); s.setProperty('--gabinete', p.c[4]); s.setProperty('--sobre', claro(p.c[4]) > .2 ? '#17160f' : '#fff');
   $('idea').textContent = p.idea;
   [...$('paletas').children].forEach((b, i) => b.setAttribute('aria-pressed', i === act));
   $('n-izq').textContent = lista[paletaA].nombre; $('n-der').textContent = lista[paletaB].nombre;
@@ -180,15 +184,20 @@ function pintarInterfaz() {
 }
 let hayPropia = !!propia;
 function elegir(i, centrar = true) {
-  if (i === TUYA && !hayPropia) { hayPropia = true; lista[TUYA].c = [...lista[comparando && lado === 'B' ? paletaB : paletaA].c]; $('paletas').children[TUYA].firstChild.innerHTML = muestra(lista[TUYA].c); llenar(); } // parte de la que estás viendo
+  if (i === TUYA && !hayPropia) { hayPropia = true; const de = lista[comparando && lado === 'B' ? paletaB : paletaA].c, mu = muros(de); lista[TUYA].c = [...de]; lista[TUYA].c[0] = mu[0]; if (mu[1]) lista[TUYA].c[3] = mu[1]; $('paletas').children[TUYA].firstChild.innerHTML = muestra(lista[TUYA].c); llenar(); } // parte de la que estás viendo
   if (comparando && lado === 'B') paletaB = i; else paletaA = i;
   $('editor').hidden = i !== TUYA; if (i === TUYA) $('ayuda').hidden = true;
   pintada = null; colaReflejos = [0, 1, 2, 3, 4]; sucio = true; pintarInterfaz(); guardar('casa-elegida', lista[paletaA].id);
   if (centrar) $('paletas').children[i].scrollIntoView({ inline: 'center', block: 'nearest', behavior: quieto ? 'auto' : 'smooth' });
 }
-const muestra = c => [0, 4, 12, 8, 2, 5].map(i => `<i style="background:${/^#[0-9a-f]{6}$/i.test(c[i]) ? c[i] : '#ccc'}"></i>`).join('');
+const muestra = c => [muros(c)[0], c[4], c[12], c[8], c[2], c[5]].map(h => `<i style="background:${/^#[0-9a-f]{6}$/i.test(h) ? h : '#ccc'}"></i>`).join('');
 $('paletas').innerHTML = lista.map((p, i) => `<button data-i="${i}"><span>${muestra(p.c)}</span>${p.nombre}</button>`).join('');
 $('paletas').onclick = e => { const b = e.target.closest('button'); if (b) elegir(+b.dataset.i); };
+const paredes = () => { $('b-paredes').textContent = conColor ? 'Paredes: de color' : 'Paredes: claras'; $('b-paredes').setAttribute('aria-pressed', conColor); };
+$('b-paredes').onclick = () => {
+  conColor = !conColor; guardar('casa-paredes', conColor); paredes(); pintada = null; sucio = true; colaReflejos = [0, 1, 2, 3, 4];
+  lista.forEach((p, i) => { $('paletas').children[i].firstChild.innerHTML = muestra(p.c); });
+}; paredes();
 $('b-todas').onclick = () => {
   const v = document.body.classList.toggle('todas'); $('b-todas').textContent = v ? 'Ver menos' : `Ver las ${PALETAS.length} paletas`; $('b-todas').setAttribute('aria-expanded', v);
   $('paletas').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -214,7 +223,7 @@ const libre = (x, y) => { const i = Math.floor(x / .05), j = Math.floor(y / .05)
 const piso = y => y < 4.95 ? -.15 : y < 5.5 ? -.01 : y < 14.25 ? 0 : -.1;
 const yo = { x: 2.25, y: 6.3, a: -6, b: -7, h: 1.5 }; // a: giro en grados (0 = hacia el fondo), b: arriba/abajo
 const CUARTOS = [
-  ['Patio', 1.95, .55, 3, -7, 3], ['Asador', 1.75, 2.45, -142, -14, 3], ['Sala', 2.3, 6.35, -8, -9, 0], ['TV y entrada', 1.62, 10.4, 180, -7, 0], ['Perros', 2.2, 8.65, 35, -40, 0],
+  ['Patio', 1.95, .55, 3, -7, 3], ['Asador', 1.75, 2.45, -142, -14, 3], ['Sala', 2.3, 6.35, -8, -9, 0], ['TV y entrada', 1.75, 9.35, 180, -7, 0], ['Perros', 2.45, 7.95, 9, -33, 0],
   ['Comedor', 2.75, 12.05, -58, -11, 1], ['Cocina', 1.98, 13.75, 132, -8, 1], ['Electrodomésticos', 1.35, 15.35, 84, -14, 2], ['Cuarto exterior', 2.75, 14.75, -42, -9, 2], ['Baño', 3.4, 6.35, 181, -14, 4]];
 $('cuartos').innerHTML = CUARTOS.map((c, i) => `<button data-i="${i}">${c[0]}</button>`).join('');
 $('cuartos').onclick = e => { const b = e.target.closest('button'); if (b) ir(+b.dataset.i); };

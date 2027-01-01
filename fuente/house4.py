@@ -115,8 +115,7 @@ if on('sala','sala2','perros','cocina','cocina2','refri','patio'):
     x=2.13
     while x<3.78:
         zt=sof(x)-.0 if x<3.06 else (1.63 if x<3.4 else 1.27)
-        box(x,10.235,.15,x+.03,10.268,zt,OAKV,.003);x+=.062
-    box(2.1,10.232,.15,3.8,10.27,.18,OAKV,.003)
+        box(x,10.235,1.24,x+.03,10.268,zt,OAKV,.003) if zt>1.3 else None;x+=.062
 # ---------- windows/doors
 def window(ax,p,u0,u1,z0,z1,m=BLACK,mull=1,th=.035,glass=True):
     def b(a,b_,c,d):
@@ -310,15 +309,9 @@ if on('sala','sala2','perros','cocina','cocina2','refri','patio'):
     for x,y in((1.0,9.4),(1.0,10.5),(2.6,8.95)):spot(x,y,H2,5)
     for x,y in((.9,6.3),(2.6,6.7)):spot(x,y,H1,5)
     # DOG NOOK
-    box(2.11,9.54,.15,3.79,10.225,.19,OAK,.006);box(2.13,9.56,.143,3.77,9.57,.15,LED);light('AREA',(2.95,9.75,.14),1.2,'#FFC98C',1.5,(0,0,0),sy=.03)
-    with Group((2.80,9.88,.19),12):dogbed(BOUCLE,PT_,.30,1)
-    with Group((3.42,9.88,.19),-20):dogbed(BOUCT,PC,.33,5)
-    with Group((2.80,9.88,.19),-16):perro('a')
-    with Group((3.42,9.88,.19),-24):perro('b')
-    bowl(2.29,9.72,.192,.075,KIB);bowl(2.29,9.98,.192,.075,WATER)
+    exec(open('/root/w/casita.py').read())
     shelf('x-',W,9.12,9.46,.92,.22);asset('containers-and-storage/wicker_basket_01',(3.68,9.29,.95),90,.7)
     for i,(c,x,y) in enumerate((('#C4714B',3.66,9.27),('#8f9a80',3.71,9.33),('#CF9A4B',3.68,9.22))):lathe([(0,-.035),(.02,-.03),(.035,0),(.02,.03),(0,.035)],mat('ball%d'%i,c,.8),(x,y,1.05))
-    frame('x',W,9.86,.68,.34,.44,'art3',-1)
     # leash hooks on the sala side of partition end x=2.1
     light('AREA',(3.0,9.6,1.55),3.2,'#FFC68A',.9,(0,0,0),sy=.04);box(3.772,9.87,1.262,3.79,10.2,1.272,LED)
 # ---------- COCINA
@@ -549,9 +542,6 @@ if on('patio'):
     wallbox(2.826,4.166,G-.01,3.1,4.18,zh,ZY)
     for y0,y1 in((.25,3.0),(3.65,4.166)):wallbox(3.086,y0-.014,G-.01,3.1,y1+(.014 if y1<4 else 0),.325,ZX)
     wallbox(3.1,.236,G-.01,W-.014,.25,.325,ZY);wallbox(3.1,3.0,G-.01,W-.014,3.014,.325,ZY);wallbox(3.1,3.636,G-.01,W-.014,3.65,.325,ZY)
-    # canaleta con rejilla para lluvia y lavado
-    box(2.90,.1,G-.004,3.02,4.12,G+.004,BLK)
-    for i in range(100):box(2.91,.13+.04*i,G+.003,3.01,.152+.04*i,G+.007,STEEL)
     # baño de los perros: pasto sintético con charola, poste y llave con manguera
     PA=texmat('pasto','curly_teddy_natural',.22,gray=1,tint='#7E9A57',bright=1.7,bs=.9,bd=.006,rough=.95)
     box(3.12,3.04,G,3.77,3.61,G+.035,POTB,.006);box(3.15,3.07,G+.03,3.74,3.58,G+.052,PA,.008)
