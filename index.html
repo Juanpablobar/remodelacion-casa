@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Recorrido 3D de la casa</title>
+<meta name="claude:search" content="Recorrido 3D navegable de la planta baja de una casa remodelada: patio, sala, rincón de los perros, cocina, comedor, baño y cuarto exterior. Se camina por los espacios, se ve como maqueta desde arriba, se cambia entre diez paletas de color, se comparan dos lado a lado y se arma una propia. Tour virtual, walkthrough de interiores.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="vista" tabindex="0" aria-label="Recorrido 3D. Usa las flechas o W A S D para caminar y arrastra para mirar."></canvas>
+
+<section id="carga">
+  <div>
+    <h1>Recorrido 3D de la casa</h1>
+    <p id="carga-texto">Cargando la casa…</p>
+    <progress id="barra" max="100" value="0"></progress>
+  </div>
+</section>
+
+<header id="arriba">
+  <p id="lugar" aria-live="polite"></p>
+  <nav>
+    <button id="b-maqueta" aria-pressed="false">Maqueta</button>
+    <button id="b-comparar" aria-pressed="false">Comparar</button>
+    <button id="b-ayuda" aria-expanded="false" aria-label="Ayuda">?</button>
+  </nav>
+</header>
+
+<canvas id="plano" width="168" height="704" role="img" aria-label="Plano de la planta baja. Toca un lugar para ir ahí."></canvas>
+<div id="palanca" aria-hidden="true"><i></i></div>
+
+<div id="comparador" hidden>
+  <div id="divisor" role="slider" tabindex="0" aria-label="Mover la división" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50"><i></i></div>
+  <b id="n-izq"></b><b id="n-der"></b>
+</div>
+
+<div id="ayuda" class="panel" hidden>
+  <h2>Cómo moverte</h2>
+  <p class="pc"><b>Caminar:</b> flechas o W A S D, o clic en el piso.</p>
+  <p class="tel"><b>Caminar:</b> palanca de la izquierda, o toca el piso.</p>
+  <p><b>Mirar:</b> arrastra la imagen.</p>
+  <p><b>Ir a otro espacio:</b> botones de abajo<span class="pc"> o toca el plano</span>.</p>
+  <p><b>Maqueta:</b> la casa vista desde arriba. Arrastra para girarla y toca un piso para entrar.</p>
+  <p><b>Comparar:</b> dos paletas a la vez, con una línea que se arrastra.</p>
+  <p>Las medidas están estimadas a partir de las fotos.</p>
+  <button class="cerrar">Entendido</button>
+</div>
+
+<form id="editor" class="panel" hidden>
+  <h2>Tu paleta</h2>
+  <div id="campos"></div>
+  <p><button type="button" id="b-copiar">Copiar colores</button> <button type="button" class="cerrar">Listo</button></p>
+</form>
+
+<footer id="abajo">
+  <p id="idea" aria-live="polite"></p>
+  <div id="cuartos" class="fila"></div>
+  <div id="paletas" class="fila" role="group" aria-label="Paletas de color"></div>
+</footer>
+
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

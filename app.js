@@ -1,0 +1,365 @@
+// Recorrido 3D. El modelo (casa.glb) trae la geometría; la luz viene ya calculada:
+// en los mapas luz-I.jpg / luz-P.jpg para muros y muebles grandes, y por vértice para lo demás.
+// Los colores se aplican aquí, por eso se puede cambiar de paleta al momento.
+import * as T from 'three';
+import { PALETAS, EDITABLES } from './paletas.js';
+
+const $ = id => document.getElementById(id);
+const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const tactil = matchMedia('(pointer:coarse)').matches;
+document.body.classList.toggle('tactil', tactil);
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const leer = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+
+// ---------- escena
+const lienzo = $('vista');
+const R = new T.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' });
+// AgX con algo más de contraste y saturación
+T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
+  'vec3 CustomToneMapping( vec3 color ) { vec3 c = pow(AgXToneMapping(color), vec3(1.16)) * 1.08; return saturate(mix(vec3(dot(c, vec3(.2126,.7152,.0722))), c, 1.22)); }');
+R.toneMapping = T.CustomToneMapping; R.toneMappingExposure = 1.75;
+R.localClippingEnabled = false;
+const escena = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, .05, 90);
+cam.rotation.order = 'YXZ';
+let nitidez = Math.min(devicePixelRatio || 1, 2), sucio = true;
+let cielo; const fondo = new T.Color();
+{ // cielo
+  const c = Object.assign(document.createElement('canvas'), { width: 4, height: 256 }), g = c.getContext('2d'), d = g.createLinearGradient(0, 0, 0, 256);
+  d.addColorStop(0, '#5f95cf'); d.addColorStop(.42, '#a9cdea'); d.addColorStop(.5, '#dfeaf0'); d.addColorStop(1, '#cfcabf');
+  g.fillStyle = d; g.fillRect(0, 0, 4, 256);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.mapping = T.EquirectangularReflectionMapping;
+  cielo = t; escena.background = t; escena.backgroundIntensity = 1.1;
+}
+
+// ---------- carga
+const PESO = 14.5e6; let bajado = 0;
+async function bajar(u) {
+  const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status);
+  const l = r.body.getReader(), p = []; let n = 0;
+  for (;;) { const { done, value } = await l.read(); if (done) break; p.push(value); n += value.length; bajado += value.length;
+    $('barra').value = Math.min(97, bajado / PESO * 100); $('carga-texto').textContent = `Cargando la casa… ${(bajado / 1e6).toFixed(1)} MB`; }
+  const o = new Uint8Array(n); let k = 0; for (const x of p) { o.set(x, k); k += x.length; } return o.buffer;
+}
+async function imagen(u) {
+  const b = await bajar(u), i = new Image(); i.src = URL.createObjectURL(new Blob([b])); await i.decode(); return i;
+}
+const aniso = Math.min(8, R.capabilities.getMaxAnisotropy());
+async function textura(u, lineal) {
+  const t = new T.Texture(await imagen(u)); t.wrapS = t.wrapT = lineal ? T.ClampToEdgeWrapping : T.RepeatWrapping;
+  t.colorSpace = lineal ? T.NoColorSpace : T.SRGBColorSpace; t.anisotropy = aniso; t.needsUpdate = true;
+  if (lineal) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; }
+  return t;
+}
+
+// ---------- materiales
+const uLuz = { value: 1 }; // sube un poco la luz mínima en zonas muy oscuras
+function conLuz(m, mapa, maximo) {
+  m.onBeforeCompile = s => {
+    s.uniforms.uMax = { value: maximo }; if (mapa) s.uniforms.uMapaLuz = { value: mapa };
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      ${mapa ? 'attribute vec2 aLuz; varying vec2 vLuz;' : 'attribute vec3 aIrr; varying vec3 vIrr;'}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${mapa ? 'vLuz = aLuz;' : 'vIrr = aIrr * aIrr;'}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      uniform float uMax; ${mapa ? 'uniform sampler2D uMapaLuz; varying vec2 vLuz;' : 'varying vec3 vIrr;'}`)
+      .replace('#include <lights_fragment_maps>', `
+      ${mapa ? 'vec3 luz = texture2D(uMapaLuz, vLuz).rgb; luz *= luz * uMax;' : 'vec3 luz = vIrr * uMax;'}
+      luz = max(luz, vec3(.035,.033,.03));
+      irradiance += luz * PI;
+      #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
+        radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness) * clamp(dot(luz, vec3(.333)) * 1.6 + .12, 0., 1.);
+      #endif`);
+  };
+  m.customProgramCacheKey = () => mapa ? 'mapa' : 'vertice';
+}
+const piezas = []; // {mat, k, papel, fijo, arte}
+const mallas = [], solidas = [], fuera = [], cuartosMat = [[], [], [], [], [], []];
+const color = new T.Color();
+
+async function cargar() {
+  const [bin, plano, luzI, luzP] = await Promise.all([bajar('casa.glb'), bajar('plano.json').then(b => JSON.parse(new TextDecoder().decode(b))), textura('luz-I.jpg', 1), textura('luz-P.jpg', 1)]);
+  for (const t of [luzI, luzP]) t.flipY = true;
+  const dv = new DataView(bin), nj = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 20, nj))), base = 28 + nj;
+  const nombres = [...new Set(J.materials.map(m => m.extras.tex).filter(Boolean))], tex = {};
+  await Promise.all(nombres.map(async n => { tex[n] = await textura('t/' + n); }));
+  const artes = {};
+  await Promise.all([...new Set(J.materials.map(m => m.extras.art).filter(Boolean))].map(async n => {
+    const i = await imagen('t/' + n + '.png'), c = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }), g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data, e = new Uint8Array(i.width * i.height); for (let k = 0; k < e.length; k++) e[k] = d[k * 4];
+    artes[n] = { w: i.width, h: i.height, e, hechas: new Map() };
+  }));
+  const TIPOS = { 5120: Int8Array, 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array }, N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+  const attr = i => {
+    const a = J.accessors[i], v = J.bufferViews[a.bufferView], C = TIPOS[a.componentType], bs = v.byteStride || N[a.type] * C.BYTES_PER_ELEMENT, st = bs / C.BYTES_PER_ELEMENT;
+    const arr = new C(bin, base + v.byteOffset, v.byteLength / C.BYTES_PER_ELEMENT);
+    return st === N[a.type] ? new T.BufferAttribute(arr, st, !!a.normalized) : new T.InterleavedBufferAttribute(new T.InterleavedBuffer(arr, st), N[a.type], 0, !!a.normalized);
+  };
+  const raiz = new T.Group(); raiz.rotation.x = -Math.PI / 2; escena.add(raiz);
+  for (const n of J.nodes.slice(1)) {
+    const me = J.meshes[n.mesh], p = me.primitives[0], M = J.materials[p.material], d = M.extras, x = me.extras, A = p.attributes, g = new T.BufferGeometry();
+    g.setAttribute('position', attr(A.POSITION)); g.setAttribute('normal', attr(A.NORMAL)); g.setIndex(attr(p.indices));
+    if (A.TEXCOORD_0 !== undefined) g.setAttribute('uv', attr(A.TEXCOORD_0));
+    if (A.TEXCOORD_1 !== undefined) g.setAttribute('aLuz', attr(A.TEXCOORD_1));
+    if (A.COLOR_0 !== undefined) g.setAttribute('aIrr', attr(A.COLOR_0));
+    let m; const pz = { k: d.k || 1, papel: d.p ?? -1, fijo: d.c, arte: d.art && artes[d.art], uv: x.uv };
+    if (d.e && M.name !== 'shade') { m = new T.MeshBasicMaterial(); pz.k = Math.min(d.e, 3.2); }
+    else {
+      m = new T.MeshStandardMaterial({ roughness: d.r, metalness: d.m || 0 });
+      if (M.name === 'shade') { m.emissive.set('#ffd9a8'); m.emissiveIntensity = .9; }
+      if (d.ds) { m.side = T.DoubleSide; }
+      if (d.at) m.alphaTest = .45;
+      if (d.a) { m.transparent = true; m.opacity = d.a; m.depthWrite = false; }
+      conLuz(m, x.at === 0 ? luzI : x.at === 1 ? luzP : null, x.at === 0 ? plano.max.I : x.at === 1 ? plano.max.P : plano.max.V);
+      cuartosMat[x.room].push(m);
+    }
+    if (d.tex) { const t = tex[d.tex].clone(); t.repeat.set(x.uv[0], x.uv[0]); t.offset.set(x.uv[1], x.uv[2]); m.map = t; }
+    pz.mat = m; piezas.push(pz);
+    const o = new T.Mesh(g, m); o.position.fromArray(n.translation); o.scale.setScalar(n.scale[0]); raiz.add(o); o.updateMatrixWorld(true); o.matrixAutoUpdate = false;
+    mallas.push(o); if (x.at >= 0) solidas.push(o); else if (x.room === 5) fuera.push(o);
+    o.userData = { cuarto: x.room, nombre: M.name };
+  }
+  // tapas de los muros cortados (solo en la maqueta)
+  { const v = [], c = [], ix = []; plano.caps.forEach(([a, b, e, f, mat]) => { const i = v.length / 3, z = CORTE - .002 - i * .0001; v.push(a, b, z, e, b, z, e, f, z, a, f, z); const k = /white|cream|terra|sagewall|tw/.test(mat) ? [.09, .085, .08] : [.3, .22, .15]; for (let q = 0; q < 4; q++) c.push(...k); ix.push(i, i + 1, i + 2, i, i + 2, i + 3); });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix);
+    tapas = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })); tapas.visible = false; raiz.add(tapas); }
+  return plano;
+}
+
+// ---------- paletas
+const TINTAS = p => [p[10], p[8], p[14], '#3e3a34', p[11], p[7], p[4], p[10]]; // colores de los cuadros y el tapete
+function pintarArte(a, p) {
+  const id = p.join(); let t = a.hechas.get(id);
+  if (!t) {
+    const c = Object.assign(document.createElement('canvas'), { width: a.w, height: a.h }), g = c.getContext('2d'), im = g.createImageData(a.w, a.h), u = new Uint32Array(im.data.buffer);
+    const col = TINTAS(p).map(h => { const n = parseInt(h.slice(1), 16); return 0xff000000 | (n & 255) << 16 | (n & 0xff00) | n >> 16; });
+    for (let i = 0; i < u.length; i++) u[i] = col[a.e[i]] ?? col[0];
+    g.putImageData(im, 0, 0); t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso;
+    if (a.hechas.size > 11) { const [k, v] = a.hechas.entries().next().value; v.dispose(); a.hechas.delete(k); }
+    a.hechas.set(id, t);
+  }
+  return t;
+}
+let pintada = null;
+function pintar(p) { // aplica los colores a los materiales
+  if (pintada === p) return; pintada = p;
+  for (const z of piezas) {
+    z.mat.color.copy(color.set(z.papel >= 0 ? p[z.papel] : z.fijo)).multiplyScalar(z.k);
+    if (z.arte) { const t = pintarArte(z.arte, p), tenia = !!z.mat.map; if (!z.propia) z.propia = new Map(); let q = z.propia.get(t);
+      if (!q) { q = t.clone(); q.repeat.set(z.uv[0], z.uv[0]); q.offset.set(z.uv[1], z.uv[2]); q.wrapS = q.wrapT = T.RepeatWrapping; q.needsUpdate = true; z.propia.set(t, q); }
+      z.mat.map = q; if (!tenia) z.mat.needsUpdate = true; }
+  }
+}
+// reflejos: una foto en 360° de cada cuarto
+const SITIOS = [[1.7, 8.6, 1.4], [2.2, 12.8, 1.4], [2.1, 15.8, 1.3], [1.9, 2.4, 1.4], [3.3, 5.6, 1.3]];
+let pmrem, cubos = [], colaReflejos = [];
+function reflejo(i) {
+  const [x, y, z] = SITIOS[i], rt = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), c = new T.CubeCamera(.05, 60, rt);
+  c.position.set(x, z, -y); const pl = R.clippingPlanes; R.clippingPlanes = []; escena.background = cielo; if (tapas) tapas.visible = false;
+  c.update(R, escena); R.clippingPlanes = pl; if (tapas) tapas.visible = modo === 'maqueta';
+  const e = pmrem.fromCubemap(rt.texture); rt.dispose();
+  for (const m of cuartosMat[i]) { const antes = !!m.envMap; m.envMap = e.texture; if (!antes) m.needsUpdate = true; }
+  cubos[i]?.dispose(); cubos[i] = e;
+}
+
+let paletaA = 0, paletaB = 1, lado = 'A', comparando = false, corte = .5;
+const propia = leer('casa-paleta');
+const lista = [...PALETAS, { id: 'tuya', nombre: 'Tu paleta', idea: 'Colores elegidos por ti', c: Array.isArray(propia) && propia.length === 20 ? propia : [...PALETAS[0].c] }];
+const TUYA = lista.length - 1;
+const claro = h => { color.set(h); return .2126 * color.r + .7152 * color.g + .0722 * color.b; };
+function pintarInterfaz() {
+  const act = comparando && lado === 'B' ? paletaB : paletaA, p = lista[act], s = document.documentElement.style;
+  s.setProperty('--muro', p.c[0]); s.setProperty('--gabinete', p.c[4]); s.setProperty('--sobre', claro(p.c[4]) > .2 ? '#17160f' : '#fff');
+  $('idea').textContent = p.idea;
+  [...$('paletas').children].forEach((b, i) => b.setAttribute('aria-pressed', i === act));
+  $('n-izq').textContent = lista[paletaA].nombre; $('n-der').textContent = lista[paletaB].nombre;
+  $('n-izq').classList.toggle('activa', lado === 'A'); $('n-der').classList.toggle('activa', lado === 'B');
+  dibujarPlano();
+}
+let hayPropia = !!propia;
+function elegir(i, centrar = true) {
+  if (i === TUYA && !hayPropia) { hayPropia = true; lista[TUYA].c = [...lista[comparando && lado === 'B' ? paletaB : paletaA].c]; $('paletas').children[TUYA].firstChild.innerHTML = muestra(lista[TUYA].c); llenar(); } // parte de la que estás viendo
+  if (comparando && lado === 'B') paletaB = i; else paletaA = i;
+  $('editor').hidden = i !== TUYA; if (i === TUYA) $('ayuda').hidden = true;
+  pintada = null; colaReflejos = [0, 1, 2, 3, 4]; sucio = true; pintarInterfaz(); guardar('casa-elegida', paletaA);
+  if (centrar) $('paletas').children[i].scrollIntoView({ inline: 'center', block: 'nearest', behavior: quieto ? 'auto' : 'smooth' });
+}
+const muestra = c => [0, 4, 12, 8, 2, 5].map(i => `<i style="background:${/^#[0-9a-f]{6}$/i.test(c[i]) ? c[i] : '#ccc'}"></i>`).join('');
+$('paletas').innerHTML = lista.map((p, i) => `<button data-i="${i}"><span>${muestra(p.c)}</span>${p.nombre}</button>`).join('');
+$('paletas').onclick = e => { const b = e.target.closest('button'); if (b) elegir(+b.dataset.i); };
+// editor de "Tu paleta"
+$('campos').innerHTML = EDITABLES.map(([n], i) => `<label><input type="color" id="color-${i}">${n}</label>`).join('');
+const llenar = () => EDITABLES.forEach(([, r], i) => { $('color-' + i).value = lista[TUYA].c[r[0]].toLowerCase(); }); llenar();
+$('campos').oninput = e => {
+  const i = +e.target.id.slice(6), c = [...lista[TUYA].c]; for (const k of EDITABLES[i][1]) c[k] = e.target.value; lista[TUYA].c = c;
+  $('paletas').children[TUYA].firstChild.innerHTML = muestra(c); guardar('casa-paleta', c); pintada = null; sucio = true; colaReflejos = [0, 1, 2, 3, 4]; pintarInterfaz();
+};
+$('editor').onsubmit = e => e.preventDefault();
+$('b-copiar').onclick = async e => {
+  const t = EDITABLES.map(([n, r]) => `${n}: ${lista[TUYA].c[r[0]].toUpperCase()}`).join('\n');
+  try { await navigator.clipboard.writeText(t); e.target.textContent = 'Copiado'; } catch { e.target.textContent = 'No se pudo copiar'; }
+  setTimeout(() => { e.target.textContent = 'Copiar colores'; }, 1800);
+};
+
+// ---------- caminar (coordenadas del plano: x a la derecha, y hacia el fondo)
+const CORTE = 2.0; let tapas, plano, G, GX, GY;
+const libre = (x, y) => { const i = Math.floor(x / .05), j = Math.floor(y / .05); return i >= 0 && j >= 0 && i < GX && j < GY && G[j * GX + i] === 2; };
+const piso = y => y < 4.95 ? -.15 : y < 5.5 ? -.01 : y < 14.25 ? 0 : -.1;
+const yo = { x: 2.25, y: 6.3, a: -6, b: -7, h: 1.5 }; // a: giro en grados (0 = hacia el fondo), b: arriba/abajo
+const CUARTOS = [
+  ['Patio', 1.2, .5, 9, -2, 3], ['Sala', 2.3, 6.35, -8, -9, 0], ['TV y entrada', 1.62, 10.4, 180, -7, 0], ['Perros', 1.95, 8.6, 33, -14, 0],
+  ['Comedor', 2.75, 12.05, -58, -11, 1], ['Cocina', 1.98, 13.75, 132, -8, 1], ['Lavado', 2.75, 14.75, -42, -7, 2], ['Lavadero', 1.45, 15.0, 48, -9, 2], ['Baño', 3.4, 6.35, 181, -14, 4]];
+$('cuartos').innerHTML = CUARTOS.map((c, i) => `<button data-i="${i}">${c[0]}</button>`).join('');
+$('cuartos').onclick = e => { const b = e.target.closest('button'); if (b) ir(+b.dataset.i); };
+function cercano(x, y, max = 60) {
+  const i0 = Math.floor(x / .05), j0 = Math.floor(y / .05); let m = null, d = 1e9;
+  for (let j = j0 - max; j <= j0 + max; j++) for (let i = i0 - max; i <= i0 + max; i++) if (i >= 0 && j >= 0 && i < GX && j < GY && G[j * GX + i] === 2) { const q = (i - i0) ** 2 + (j - j0) ** 2; if (q < d) { d = q; m = [i, j]; } }
+  return m;
+}
+let camino = null, vuelo = null, modo = 'caminar';
+function ir(i) {
+  if (modo === 'maqueta') verMaqueta(false);
+  const [, x, y, a, b] = CUARTOS[i], c = cercano(x, y); camino = null;
+  yo.x = (c[0] + .5) * .05; yo.y = (c[1] + .5) * .05; yo.a = a; yo.b = b; sucio = true; if (!quieto) { lienzo.animate([{ opacity: .15 }, { opacity: 1 }], 350); }
+}
+function ruta(cx, cy) { // camino más corto evitando muebles
+  const ini = cercano(yo.x, yo.y), fin = cercano(cx, cy); if (!ini || !fin) return;
+  const n = GX * GY, de = new Int32Array(n).fill(-1), dist = new Float32Array(n).fill(1e9), cubo = [[ini[1] * GX + ini[0]]], F = fin[1] * GX + fin[0]; dist[cubo[0][0]] = 0;
+  for (let q = 0; q < cubo.length; q++) for (const k of cubo[q] || []) { if (dist[k] < q - 1) continue; if (k === F) { q = 1e9; break; }
+    const x = k % GX, y = k / GX | 0;
+    for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) { const u = x + dx, v = y + dy, w = v * GX + u; if (u < 0 || v < 0 || u >= GX || v >= GY || G[w] !== 2) continue; const c = dist[k] + (dx && dy ? 1.42 : 1); if (c < dist[w] - .001) { dist[w] = c; de[w] = k; (cubo[Math.ceil(c)] ||= []).push(w); } } }
+  if (de[F] < 0) return; const p = []; for (let k = F; k >= 0; k = de[k]) p.push([(k % GX + .5) * .05, ((k / GX | 0) + .5) * .05]); p.reverse();
+  const ve = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.ceil(l / .03); for (let i = 1; i < m; i++) if (!libre(a[0] + (b[0] - a[0]) * i / m, a[1] + (b[1] - a[1]) * i / m)) return false; return true; };
+  const r = []; let i = 0; while (i < p.length - 1) { let j = p.length - 1; while (j > i + 1 && !ve(p[i], p[j])) j = i + (j - i >> 1); r.push(p[j]); i = j; } camino = r;
+}
+const teclas = new Set(), pal = { x: 0, y: 0 };
+const MOV = { KeyW: 1, ArrowUp: 1, KeyS: 1, ArrowDown: 1, KeyA: 1, KeyD: 1, ArrowLeft: 1, ArrowRight: 1, KeyQ: 1, KeyE: 1 };
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { $('ayuda').hidden = $('editor').hidden = true; return; }
+  if (!MOV[e.code] || e.ctrlKey || e.metaKey || e.altKey || /INPUT/.test(e.target.tagName) || e.target.id === 'divisor') return;
+  e.preventDefault(); teclas.add(e.code); camino = null; sucio = true;
+});
+addEventListener('keyup', e => teclas.delete(e.code)); addEventListener('blur', () => teclas.clear());
+function mover(dt) {
+  const t = k => teclas.has(k) ? 1 : 0; let f = t('KeyW') + t('ArrowUp') - t('KeyS') - t('ArrowDown') - pal.y, s = t('KeyD') - t('KeyA') + pal.x; const g = t('ArrowRight') + t('KeyE') - t('ArrowLeft') - t('KeyQ');
+  if (g) { yo.a += g * 85 * dt; sucio = true; }
+  if (camino?.length && !f && !s) {
+    const [x, y] = camino[0], dx = x - yo.x, dy = y - yo.y, l = Math.hypot(dx, dy), v = 2.1 * dt; if (l <= v) { yo.x = x; yo.y = y; camino.shift(); } else { yo.x += dx / l * v; yo.y += dy / l * v; }
+    if (l > .12 && !arrastre) { let d = Math.atan2(dx, dy) * 180 / Math.PI - yo.a; d = ((d + 540) % 360) - 180; yo.a += d * Math.min(1, dt * 3.2); } sucio = true; return;
+  }
+  const l = Math.hypot(f, s); if (l < .05) return; camino = null; const v = 1.9 * Math.min(1, l) * dt / l, a = yo.a * Math.PI / 180, dx = (Math.sin(a) * f + Math.cos(a) * s) * v, dy = (Math.cos(a) * f - Math.sin(a) * s) * v;
+  if (libre(yo.x + dx, yo.y + dy)) { yo.x += dx; yo.y += dy; } else if (libre(yo.x + dx, yo.y)) yo.x += dx; else if (libre(yo.x, yo.y + dy)) yo.y += dy; sucio = true;
+}
+// maqueta
+const orb = { a: 212, b: 52, x: 1.9, y: 8.4, zoom: 1 };
+function verMaqueta(v) {
+  modo = v ? 'maqueta' : 'caminar'; document.body.classList.toggle('maqueta', v); $('b-maqueta').setAttribute('aria-pressed', v); camino = null;
+  R.clippingPlanes = v ? [new T.Plane(new T.Vector3(0, -1, 0), CORTE)] : []; tapas.visible = v; for (const o of fuera) o.visible = !v; sucio = true;
+  if (v) { orb.a = innerWidth > innerHeight ? 68 : 0; orb.b = 56; orb.zoom = 1; }
+}
+$('b-maqueta').onclick = () => verMaqueta(modo !== 'maqueta');
+
+// ---------- mirar y tocar
+let arrastre = null; const dedos = new Map(); let pellizco = 0;
+lienzo.addEventListener('pointerdown', e => { lienzo.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); arrastre = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), n: dedos.size }; lienzo.focus({ preventScroll: true }); });
+lienzo.addEventListener('pointermove', e => {
+  if (!dedos.has(e.pointerId)) return; dedos.set(e.pointerId, [e.clientX, e.clientY]);
+  if (dedos.size === 2 && modo === 'maqueta') { const [p, q] = [...dedos.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pellizco) orb.zoom = Math.min(3.5, Math.max(.6, orb.zoom * d / pellizco)); pellizco = d; arrastre.n = 2; sucio = true; return; }
+  const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y; arrastre.x = e.clientX; arrastre.y = e.clientY;
+  if (modo === 'maqueta') { orb.a += dx * .35; orb.b = Math.min(89, Math.max(18, orb.b + dy * .25)); }
+  else { const k = cam.fov / innerHeight * 1.15; yo.a -= dx * k; yo.b = Math.min(70, Math.max(-75, yo.b + dy * k)); }
+  sucio = true;
+});
+const soltar = e => {
+  if (!dedos.delete(e.pointerId)) return; pellizco = 0; const a = arrastre; if (!dedos.size) arrastre = null; else { const q = [...dedos.values()][0]; arrastre.x = q[0]; arrastre.y = q[1]; }
+  if (e.type === 'pointerup' && a && a.n < 2 && Math.hypot(e.clientX - a.x0, e.clientY - a.y0) < 7 && performance.now() - a.t < 450) tocar(e.clientX, e.clientY);
+};
+lienzo.addEventListener('pointerup', soltar); lienzo.addEventListener('pointercancel', soltar);
+lienzo.addEventListener('wheel', e => { e.preventDefault(); if (modo === 'maqueta') { orb.zoom = Math.min(3.5, Math.max(.6, orb.zoom * Math.exp(-e.deltaY * .001))); } else { zoom = Math.min(1.8, Math.max(1, zoom * Math.exp(-e.deltaY * .0008))); } sucio = true; }, { passive: false });
+let zoom = 1; const rayo = new T.Raycaster();
+function tocar(px, py) {
+  rayo.setFromCamera(new T.Vector2(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2), cam);
+  const h = rayo.intersectObjects(solidas, false).find(q => modo !== 'maqueta' || q.point.y < CORTE); if (!h) return;
+  const x = h.point.x, y = -h.point.z;
+  if (modo === 'maqueta') { const c = cercano(x, y); if (!c) return; yo.x = (c[0] + .5) * .05; yo.y = (c[1] + .5) * .05; yo.a = yo.y > 9 ? 180 : 0; yo.b = -7; verMaqueta(false); }
+  else ruta(x, y);
+  sucio = true;
+}
+// palanca táctil
+{ const p = $('palanca'), i = p.firstElementChild; let id = null;
+  const mv = e => { const r = p.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } pal.x = x; pal.y = y; i.style.transform = `translate(${x * 34}px,${y * 34}px)`; sucio = true; };
+  p.addEventListener('pointerdown', e => { id = e.pointerId; p.setPointerCapture(id); mv(e); }); p.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); });
+  for (const t of ['pointerup', 'pointercancel']) p.addEventListener(t, () => { id = null; pal.x = pal.y = 0; i.style.transform = ''; }); }
+
+// ---------- comparar
+$('b-comparar').onclick = () => {
+  comparando = !comparando; document.body.classList.toggle('comparando', comparando); $('comparador').hidden = !comparando; $('b-comparar').setAttribute('aria-pressed', comparando); lado = comparando ? 'B' : 'A';
+  if (comparando && paletaB === paletaA) paletaB = (paletaA + 1) % PALETAS.length; pintada = null; sucio = true; pintarInterfaz();
+};
+$('n-izq').onclick = () => { lado = 'A'; pintarInterfaz(); }; $('n-der').onclick = () => { lado = 'B'; pintarInterfaz(); };
+{ const d = $('divisor'), pon = v => { corte = Math.min(.95, Math.max(.05, v)); d.style.left = corte * 100 + '%'; d.setAttribute('aria-valuenow', Math.round(corte * 100)); sucio = true; }; let on = false;
+  d.addEventListener('pointerdown', e => { on = true; d.setPointerCapture(e.pointerId); }); d.addEventListener('pointermove', e => { if (on) pon(e.clientX / innerWidth); }); for (const t of ['pointerup', 'pointercancel']) d.addEventListener(t, () => { on = false; });
+  d.addEventListener('keydown', e => { const k = { ArrowLeft: -.03, ArrowRight: .03 }[e.key]; if (k) { e.preventDefault(); pon(corte + k); } }); }
+$('b-ayuda').onclick = () => { const a = $('ayuda'); a.hidden = !a.hidden; $('b-ayuda').setAttribute('aria-expanded', !a.hidden); if (!a.hidden) $('editor').hidden = true; };
+document.querySelectorAll('.cerrar').forEach(b => { b.onclick = () => { b.closest('.panel').hidden = true; $('b-ayuda').setAttribute('aria-expanded', false); }; });
+
+// ---------- plano chico
+let fondoPlano;
+function dibujarPlano() {
+  if (!G) return; const c = $('plano'), g = c.getContext('2d'), k = c.width / GX, p = lista[paletaA].c;
+  if (fondoPlano?.p !== p) { const f = Object.assign(document.createElement('canvas'), { width: GX, height: GY }), h = f.getContext('2d'); for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) { const v = G[j * GX + i]; if (v === 1) { h.fillStyle = p[4]; h.fillRect(i, GY - 1 - j, 1, 1); } } f.p = p; fondoPlano = f; }
+  g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.globalAlpha = .55; g.drawImage(fondoPlano, 0, 0, c.width, c.height); g.globalAlpha = 1;
+  const x = yo.x / .05 * k, y = c.height - yo.y / .05 * k, a = yo.a * Math.PI / 180;
+  g.fillStyle = '#26231f'; g.globalAlpha = .22; g.beginPath(); g.moveTo(x, y); g.arc(x, y, 44, a - Math.PI / 2 - .55, a - Math.PI / 2 + .55); g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
+}
+$('plano').onclick = e => { const r = e.target.getBoundingClientRect(); ruta((e.clientX - r.left) / r.width * GX * .05, (1 - (e.clientY - r.top) / r.height) * GY * .05); sucio = true; };
+
+// ---------- cuadro por cuadro
+const enCuarto = () => { const { x, y } = yo; if (modo === 'maqueta') return 'Maqueta'; if (y < 5.5) return x > 2.9 && y > 4.3 ? 'Medio baño' : 'Patio delantero'; if (x > 2.95 && y < 6.6) return 'Medio baño'; if (y < 11.1) return x > 1.7 && y > 9.3 ? 'Rincón de los perros' : 'Sala'; return y < 14.25 ? 'Cocina' : 'Cuarto exterior'; };
+let ancho = 0, alto = 0;
+function medir() { ancho = innerWidth; alto = innerHeight; R.setPixelRatio(nitidez); R.setSize(ancho, alto, false); cam.aspect = ancho / alto; sucio = true; }
+addEventListener('resize', medir);
+function camara() {
+  const as = ancho / alto, r = Math.PI / 180;
+  cam.fov = as > 1 ? Math.min(60, 2 * Math.atan(Math.tan(37 * r) / as) / r + 6) : 70; cam.zoom = modo === 'maqueta' ? 1 : zoom;
+  if (modo === 'maqueta') {
+    const a = orb.a * r, b = orb.b * r, d = (as > 1 ? 14.2 : 13 / Math.max(as, .42) * .62) / orb.zoom; cam.fov = 45; const cx = orb.x, cz = -orb.y;
+    cam.position.set(cx + Math.sin(a) * Math.cos(b) * d, Math.sin(b) * d, cz - Math.cos(a) * Math.cos(b) * d * -1); cam.lookAt(cx, .6, cz); cam.setViewOffset(ancho, alto, 0, alto * .06, ancho, alto);
+  } else { cam.clearViewOffset(); const h = piso(yo.y) + yo.h; cam.position.set(yo.x, cam.userData.h = cam.userData.h === undefined ? h : cam.userData.h + (h - cam.userData.h) * .25, -yo.y); if (Math.abs(h - cam.userData.h) > .002) sucio = 2; cam.rotation.set(yo.b * r, -yo.a * r, 0); }
+  cam.updateProjectionMatrix();
+}
+function fondear(i) { // en la maqueta el fondo es un tono oscuro de los gabinetes
+  if (modo === 'maqueta') { escena.background = fondo.set(lista[i].c[4]).multiplyScalar(.42); } else escena.background = cielo;
+}
+function dibujar() {
+  if (comparando) {
+    const w = Math.round(ancho * corte); R.setScissorTest(true);
+    fondear(paletaA); pintar(lista[paletaA].c); R.setScissor(0, 0, w, alto); R.render(escena, cam);
+    fondear(paletaB); pintar(lista[paletaB].c); R.setScissor(w, 0, ancho - w, alto); R.render(escena, cam); R.setScissorTest(false);
+  } else { fondear(paletaA); pintar(lista[paletaA].c); R.render(escena, cam); }
+}
+let antes = 0, lentos = 0, dicho = '';
+function cuadro(t) {
+  requestAnimationFrame(cuadro); const dt = Math.min(.05, (t - antes) / 1000), real = t - antes; antes = t;
+  if (modo === 'caminar') mover(dt);
+  if (colaReflejos.length && !arrastre) { pintar(lista[paletaA].c); reflejo(colaReflejos.shift()); sucio = true; }
+  if (!sucio) { lentos = 0; return; }
+  sucio = false; camara(); if (sucio === 2) sucio = true; dibujar(); if (modo === 'caminar') dibujarPlano();
+  // si el equipo va lento, baja la nitidez
+  if (real > 40 && real < 400) { if (++lentos > 25 && nitidez > .8) { nitidez = Math.max(.8, nitidez * .8); lentos = 0; medir(); } } else lentos = Math.max(0, lentos - 1);
+  const l = enCuarto(); if (l !== dicho) { dicho = $('lugar').textContent = l; }
+}
+
+// ---------- arranque
+try {
+  plano = await cargar(); GY = plano.grid.length; GX = plano.grid[0].length; G = Uint8Array.from(plano.grid.join(''), Number);
+  medir(); pmrem = new T.PMREMGenerator(R); const g = leer('casa-elegida'); paletaA = Number.isInteger(g) && lista[g] ? g : 0; if (paletaA === 1) paletaB = 0;
+  const h = window.claude?.hot, inicio = d => { if (d?.yo) { Object.assign(yo, d.yo); if (lista[d.p]) paletaA = d.p; } };
+  if (h?.ready) await h.ready(inicio); h?.snapshot?.(() => ({ yo: { ...yo }, p: paletaA }));
+  if (!libre(yo.x, yo.y)) ir(1);
+  pintar(lista[paletaA].c); for (let i = 0; i < 5; i++) reflejo(i);
+  pintarInterfaz(); requestAnimationFrame(t => { antes = t; cuadro(t); $('carga').classList.add('fuera'); setTimeout(() => { $('carga').hidden = true; }, 700); });
+  window.casa = { yo, orb, ir, elegir, verMaqueta, lista, R, medir }; // para pruebas
+} catch (e) {
+  console.error(e); $('barra').hidden = true;
+  $('carga-texto').textContent = R?.getContext?.() ? 'No se pudo cargar la casa. Revisa tu conexión y vuelve a abrir la página.' : 'Este navegador no puede mostrar 3D. Prueba con Chrome, Edge o Safari actualizado.';
+}
