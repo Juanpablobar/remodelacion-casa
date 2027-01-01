@@ -2,8 +2,8 @@
 // en los mapas luz-I.jpg / luz-P.jpg para muros y muebles grandes, y por vértice para lo demás.
 // Los colores se aplican aquí, por eso se puede cambiar de paleta al momento.
 import * as T from 'three';
-import { PALETAS, EDITABLES } from './paletas.js?v=5';
-import { crearJardin } from './jardin.js?v=5';
+import { PALETAS, EDITABLES } from './paletas.js?v=6';
+import { crearJardin } from './jardin.js?v=6';
 
 const $ = id => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -74,11 +74,13 @@ function conLuz(m, mapa, maximo) {
   };
   m.customProgramCacheKey = () => mapa ? 'mapa' : 'vertice';
 }
-let raiz, jardin;
+let raiz, jardin; const familia = []; let conFamilia = leer('casa-familia') !== false;
 const piezas = []; // {mat, k, papel, fijo, arte}
 const mallas = [], solidas = [], fuera = [], cuartosMat = [[], [], [], [], [], []];
 const color = new T.Color();
 
+const SOMBRAS = [[2.58, 2.44, -.15, .78, .66], [2.60, 12.0, 0, .74, .66], [1.03, .64, -.15, .66, .62], [2.74, 7.77, .016, .46, .30], [2.69, 8.03, .016, .46, .30]];
+const PARADOS = [[2.58, 2.45, .25], [2.62, 11.98, .26], [1.04, .62, .28], [2.72, 7.9, .24]]; // por aquí no se atraviesa a nadie
 async function cargar() {
   const [bin, plano, luzI, luzP] = await Promise.all([bajar('casa.glb'), bajar('plano.json').then(b => JSON.parse(new TextDecoder().decode(b))), textura('luz-I.jpg', 1), textura('luz-P.jpg', 1)]);
   for (const t of [luzI, luzP]) t.flipY = true;
@@ -119,8 +121,12 @@ async function cargar() {
     pz.mat = m; pz.muro = MUROS[M.name]; piezas.push(pz);
     const o = new T.Mesh(g, m); o.position.fromArray(n.translation); o.scale.setScalar(n.scale[0]); raiz.add(o); o.updateMatrixWorld(true); o.matrixAutoUpdate = false;
     mallas.push(o); if (x.at >= 0) solidas.push(o); else if (x.room === 5) fuera.push(o);
-    o.userData = { cuarto: x.room, nombre: M.name };
+    o.userData = { cuarto: x.room, nombre: M.name }; if (M.name.startsWith('fam_')) familia.push(o);
   }
+  // sombra suave bajo los pies de la familia
+  { const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 2, 32, 32, 32); d.addColorStop(0, 'rgba(0,0,0,.62)'); d.addColorStop(.45, 'rgba(0,0,0,.34)'); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(0, 0, 64, 64);
+    const m = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    for (const [x, y, z, w, h] of SOMBRAS) { const o = new T.Mesh(new T.PlaneGeometry(w, h), m); o.position.set(x, y, z + .006); raiz.add(o); familia.push(o); } }
   // tapas de los muros cortados (solo en la maqueta)
   { const v = [], c = [], ix = []; plano.caps.forEach(([a, b, e, f, mat]) => { const i = v.length / 3, z = CORTE - .002 - i * .0001; v.push(a, b, z, e, b, z, e, f, z, a, f, z); const k = /white|cream|terra|sagewall|tw/.test(mat) ? [.09, .085, .08] : [.3, .22, .15]; for (let q = 0; q < 4; q++) c.push(...k); ix.push(i, i + 1, i + 2, i, i + 2, i + 3); });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix);
@@ -198,6 +204,14 @@ $('b-paredes').onclick = () => {
   conColor = !conColor; guardar('casa-paredes', conColor); paredes(); pintada = null; sucio = true; colaReflejos = [0, 1, 2, 3, 4];
   lista.forEach((p, i) => { $('paletas').children[i].firstChild.innerHTML = muestra(p.c); });
 }; paredes();
+function verFamilia() { // muestra u oculta a la familia y libera su lugar al caminar
+  for (const o of familia) o.visible = conFamilia; const b = $('b-familia'); b.setAttribute('aria-pressed', conFamilia); b.textContent = conFamilia ? 'Familia: sí' : 'Familia: no';
+  for (let k = 0; k < G.length; k++) { if (G[k] === 3) G[k] = 2; }
+  if (conFamilia) for (const [x, y, r] of PARADOS) for (let j = Math.floor((y - r) / .05); j <= (y + r) / .05; j++) for (let i = Math.floor((x - r) / .05); i <= (x + r) / .05; i++) if (G[j * GX + i] === 2 && Math.hypot((i + .5) * .05 - x, (j + .5) * .05 - y) < r) G[j * GX + i] = 3;
+  camino = null; if (!libre(yo.x, yo.y)) { const c = cercano(yo.x, yo.y); yo.x = (c[0] + .5) * .05; yo.y = (c[1] + .5) * .05; }
+  sucio = true;
+}
+$('b-familia').onclick = () => { conFamilia = !conFamilia; guardar('casa-familia', conFamilia); verFamilia(); colaReflejos = [0, 1, 2, 3, 4]; };
 $('b-todas').onclick = () => {
   const v = document.body.classList.toggle('todas'); $('b-todas').textContent = v ? 'Ver menos' : `Ver las ${PALETAS.length} paletas`; $('b-todas').setAttribute('aria-expanded', v);
   $('paletas').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -223,8 +237,8 @@ const libre = (x, y) => { const i = Math.floor(x / .05), j = Math.floor(y / .05)
 const piso = y => y < 4.95 ? -.15 : y < 5.5 ? -.01 : y < 14.25 ? 0 : -.1;
 const yo = { x: 2.25, y: 6.3, a: -6, b: -7, h: 1.5 }; // a: giro en grados (0 = hacia el fondo), b: arriba/abajo
 const CUARTOS = [
-  ['Patio', 1.95, .55, 3, -7, 3], ['Asador', 1.75, 2.45, -142, -14, 3], ['Sala', 2.3, 6.35, -8, -9, 0], ['TV y entrada', 1.75, 9.35, 180, -7, 0], ['Perros', 2.45, 7.95, 9, -33, 0],
-  ['Comedor', 2.75, 12.05, -58, -11, 1], ['Cocina', 1.98, 13.75, 132, -8, 1], ['Electrodomésticos', 1.35, 15.35, 84, -14, 2], ['Cuarto exterior', 2.75, 14.75, -42, -9, 2], ['Baño', 3.4, 6.35, 181, -14, 4]];
+  ['Patio', 1.95, .55, 3, -7, 3], ['Asador', 1.75, 1.75, -139, -11, 3], ['Sala', 1.95, 6.3, 9, -9, 0], ['TV y entrada', 1.75, 9.35, 180, -7, 0], ['Perros', 2.25, 8.5, 25, -29, 0],
+  ['Comedor', 2.15, 11.5, -37, -12, 1], ['Cocina', 1.98, 13.75, 132, -8, 1], ['Electrodomésticos', 1.35, 15.35, 84, -14, 2], ['Cuarto exterior', 2.75, 14.75, -42, -9, 2], ['Baño', 3.4, 6.35, 181, -14, 4]];
 $('cuartos').innerHTML = CUARTOS.map((c, i) => `<button data-i="${i}">${c[0]}</button>`).join('');
 $('cuartos').onclick = e => { const b = e.target.closest('button'); if (b) ir(+b.dataset.i); };
 function cercano(x, y, max = 60) {
@@ -380,7 +394,7 @@ function cuadro(t) {
 
 // ---------- arranque
 try {
-  plano = await cargar(); GY = plano.grid.length; GX = plano.grid[0].length; G = Uint8Array.from(plano.grid.join(''), Number);
+  plano = await cargar(); GY = plano.grid.length; GX = plano.grid[0].length; G = Uint8Array.from(plano.grid.join(''), Number); verFamilia();
   medir(); pmrem = new T.PMREMGenerator(R); const g = leer('casa-elegida'); paletaA = Math.max(0, g === 10 ? TUYA : Number.isInteger(g) ? (lista[g] ? g : 0) : lista.findIndex(p => p.id === g)); // antes se guardaba el número if (paletaA === 1) paletaB = 0;
   const h = window.claude?.hot, inicio = d => { if (d?.yo) { Object.assign(yo, d.yo); if (lista[d.p]) paletaA = d.p; } };
   if (h?.ready) await h.ready(inicio); h?.snapshot?.(() => ({ yo: { ...yo }, p: paletaA }));

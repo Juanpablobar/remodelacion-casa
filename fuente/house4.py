@@ -115,7 +115,8 @@ if on('sala','sala2','perros','cocina','cocina2','refri','patio'):
     x=2.13
     while x<3.78:
         zt=sof(x)-.0 if x<3.06 else (1.63 if x<3.4 else 1.27)
-        box(x,10.235,1.24,x+.03,10.268,zt,OAKV,.003) if zt>1.3 else None;x+=.062
+        if x<3.02:box(x,10.235,(min(3,int((x+.03-2.08)/.24))+1)*R+.002,x+.03,10.268,zt,OAKV,.003)
+        x+=.062
 # ---------- windows/doors
 def window(ax,p,u0,u1,z0,z1,m=BLACK,mull=1,th=.035,glass=True):
     def b(a,b_,c,d):
@@ -309,7 +310,7 @@ if on('sala','sala2','perros','cocina','cocina2','refri','patio'):
     for x,y in((1.0,9.4),(1.0,10.5),(2.6,8.95)):spot(x,y,H2,5)
     for x,y in((.9,6.3),(2.6,6.7)):spot(x,y,H1,5)
     # DOG NOOK
-    exec(open('/root/w/casita.py').read())
+    exec(open('/root/w/hueco.py').read())
     shelf('x-',W,9.12,9.46,.92,.22);asset('containers-and-storage/wicker_basket_01',(3.68,9.29,.95),90,.7)
     for i,(c,x,y) in enumerate((('#C4714B',3.66,9.27),('#8f9a80',3.71,9.33),('#CF9A4B',3.68,9.22))):lathe([(0,-.035),(.02,-.03),(.035,0),(.02,.03),(0,.035)],mat('ball%d'%i,c,.8),(x,y,1.05))
     # leash hooks on the sala side of partition end x=2.1
@@ -629,6 +630,14 @@ CAMS={ # loc, yaw(deg from +y, + = toward +x), shift_y, portrait, extra exposure
  'cuarto2':((1.0,14.62,1.38),50,-.10,0,0),
  'bano':((3.31,6.47,1.42),178,-.13,1,.1),
  'patio':((1.75,-1.25,1.45),3,.02,0,0)}
+# la familia, en muñecos 3D (persona.py modela cada uno)
+import os as _os
+if _os.environ.get('FAM'):
+    exec(open('/root/w/persona_mesh.py').read())
+    with Group((3.32-.10,7.90,0),-90):persona('A')
+    with Group((2.58,2.45,-.15),12):persona('B',True)
+    with Group((2.62,11.98,0),200):persona('C')
+    with Group((1.04,.62,-.15),200):persona('D')
 def setcam(n):
     loc,yaw,sh,por,ev=CAMS[n];c=bpy.data.cameras.new(n);c.sensor_width=36;c.sensor_fit='HORIZONTAL';c.lens=27.2 if not por else 18/math.tan(math.radians(26.7))
     c.shift_y=sh;c.clip_start=.02;o=bpy.data.objects.new(n,c);sc.collection.objects.link(o);o.location=loc;o.rotation_euler=(math.pi/2,0,-math.radians(yaw));sc.camera=o

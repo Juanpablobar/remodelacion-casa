@@ -16,6 +16,17 @@ def load(p,sz,mode='RGB'):
     return im.convert(mode).resize((sz,sz),Image.LANCZOS)
 MATS={};TX={}
 def save(n,a,q=86):Image.fromarray((l2s(a)*255+.5).astype('uint8')).save(S+f't/{n}.jpg',quality=q,subsampling=0 if q>88 else 2);return n+'.jpg'
+# la familia se calcula aparte (web2, con FAM=1) para que la casa no guarde su sombra al ocultarla
+nF=0
+if os.path.exists('../web2/bF.npy'):
+    R2,_,AS2,_,_=pickle.load(open('../web2/prep.pkl','rb'));R2=[r for r in R2 if r['mat'].startswith('fam_')];R=R+R2;AS.update({k:v for k,v in AS2.items() if k.startswith('fam_')});nF=sum(len(r['p']) for r in R2)
+def suave(b): # promedia la luz entre vecinos con la misma orientación: sin manchas en caras y ropa
+    from scipy.spatial import cKDTree
+    P=np.concatenate([r['p'] for r in R2]);N=np.concatenate([r['n'] for r in R2]);b=np.nan_to_num(b).astype('f');ok=b.max(1)>.004
+    for _ in range(2):
+        d,i=cKDTree(P[ok]).query(P,k=48,distance_upper_bound=.045,workers=-1);bo=np.append(b[ok],[[0]*3],0);no=np.append(N[ok],[[0]*3],0)
+        w=np.exp(-(np.minimum(d,1)/.020)**2)*np.clip(np.einsum('ijk,ik->ij',no[i],N),0,1)**2+1e-9*(d<1);s=w.sum(1);m=s>1e-8;b[m]=(np.einsum('ij,ijk->ik',w,bo[i])/np.maximum(s,1e-12)[:,None])[m];ok|=m
+    return np.maximum(b,.03)
 hexes=[]
 src=open('/root/w/house4.py').read();BASEC=re.search(r"BASEC='([^']+)'",src).group(1).split()
 def role(h):
@@ -69,10 +80,11 @@ for r in R:
         if i>=0:d['p']=i
     elif mn in AS:
         a=AS[mn];d['r']=.55 if any(x in mn for x in('leav','cala','anth','plant')) else .5 if 'wine' not in mn else .15;d['ds']=int(any(x in mn for x in('leav','cala','anth','fern','plant_04')))
+        if mn.startswith('fam_'):d['r']=a['rough'];d['ds']=0
         if mn.startswith('perro_'):d['r']=a['rough'];d['ds']=0
         if a['tex']:
             b=os.path.basename(a['tex']);n=re.sub(r'_diff.*','',b);dr=os.path.dirname(a['tex']);al=[f for f in glob.glob(dr+f'/{n}_alpha*')+glob.glob(dr+f'/{n}_opacity*')]
-            sz=1024 if any(x in mn for x in('perro_','pachira_aquatica_01_l','calathea','fern')) else 512;im=load(a['tex'],sz)
+            sz=1024 if any(x in mn for x in('perro_','_cara','pachira_aquatica_01_l','calathea','fern')) else 512;im=load(a['tex'],sz)
             if al and 'wine' not in mn:
                 im.putalpha(load(al[0],sz,'L'));im.save(S+f't/{n}.webp',quality=82);d.update(tex=n+'.webp',at=1)
             else:im.save(S+f't/{n}.jpg',quality=82);d['tex']=n+'.jpg'
@@ -127,7 +139,7 @@ for w in('I','P'):
         for e in(1,2):
             x[Y-2:Y+h_+2,X-e]=x[Y-2:Y+h_+2,X];x[Y-2:Y+h_+2,X+w_-1+e]=x[Y-2:Y+h_+2,X+w_-1]
     print(w,'cover',m.mean(),'clip',(x[m]>MX[w]).mean());Image.fromarray(enc(x,MX[w],WP if w=='P' else WB)[::-1]).save(S+f'luz-{w}.jpg',quality=90,subsampling=0)
-bV=np.load('bV.npy');bV=np.nan_to_num(bV);print('V zero frac',(bV.max(1)<1e-4).mean(),bV.mean())
+bV=np.load('bV.npy');bV=np.concatenate([bV,suave(np.load('../web2/bF.npy'))]) if nF else bV;assert len(bV)==sum(len(r['p']) for r in R if r['at']==-1);bV=np.nan_to_num(bV);print('V zero frac',(bV.max(1)<1e-4).mean(),bV.mean())
 # glb
 J=dict(asset=dict(version='2.0',generator='casa'),extensionsUsed=['KHR_mesh_quantization'],extensionsRequired=['KHR_mesh_quantization'],scene=0,scenes=[dict(nodes=[0])],nodes=[dict(name='casa',rotation=[-math.sqrt(.5),0,0,math.sqrt(.5)],children=[])],meshes=[],materials=[],accessors=[],bufferViews=[]);B=bytearray();mid={}
 def add(a,ct,ty,norm=False,tgt=34962,mm=None):

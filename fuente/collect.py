@@ -2,7 +2,7 @@
 import sys;sys.argv=['x','--','all']
 exec(open('/root/w/house4.py').read())
 import numpy as np,json,pickle,time
-CAP={'perro':1e9,'perrobola':1e9,'sillon':2600,'sillon2':2600,'potted_plant_02_dirt':250,'wicker_basket_01':3000,'wicker_basket_02_base':2500,'wicker_basket_02_lid':1200,'soft':1900,'pillow':1500,'pachira_aquatica_01_leaves_d':16000,'potted_plant_02_leaves':3500,'calathea_orbifolia_01_a':4000,'calathea_orbifolia_01_b':3400,'outdoor_table_chair_set_01_chair_01':3752,'fern_02_b':2400,'fern_02_c':2300,'anthurium_botany_01_a':9000,'bed':4608,'curtain':4400,'t':900,'lathe':5000,'back':1344,'box':1e9,'potted_plant_04_plant':1800,'potted_plant_04_ground':150,'throw':1300,'pot_enamel_01_base':2000,'jug_01':3000,'wooden_bowl_01':1500}
+CAP={'persona':1e9,'perro':1e9,'perrobola':1e9,'sillon':2600,'sillon2':2600,'potted_plant_02_dirt':250,'wicker_basket_01':3000,'wicker_basket_02_base':2500,'wicker_basket_02_lid':1200,'soft':1900,'pillow':1500,'pachira_aquatica_01_leaves_d':16000,'potted_plant_02_leaves':3500,'calathea_orbifolia_01_a':4000,'calathea_orbifolia_01_b':3400,'outdoor_table_chair_set_01_chair_01':3752,'fern_02_b':2400,'fern_02_c':2300,'anthurium_botany_01_a':9000,'bed':4608,'curtain':4400,'t':900,'lathe':5000,'back':1344,'box':1e9,'potted_plant_04_plant':1800,'potted_plant_04_ground':150,'throw':1300,'pot_enamel_01_base':2000,'jug_01':3000,'wooden_bowl_01':1500}
 def lm(o):
     k=o.name.split('.')[0]
     if k not in('box','prism','ex','q'):return False
