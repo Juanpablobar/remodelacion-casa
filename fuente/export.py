@@ -29,9 +29,11 @@ def suave(b): # promedia la luz entre vecinos con la misma orientación: sin man
     return np.maximum(b,.03)
 # ideas intercambiables (capas.py): cada una se calcula en su carpeta web3_i, con VAR=i
 nC=0;RC=[];bC=[];OC={}
-for d in[f'../web{g}_{v}/' for g in(3,4) for v in range(1,6)]: # web3: muebles y pared; web4: luz del patio (CAPAS=l)
+for d in[f'../web{g}_{v}/' for g in(3,4) for v in range(1,11)]: # web3: muebles y pared; web4: luz del patio (CAPAS=l)
     if not os.path.exists(d+'bC.npy'):continue
     R3,M3,A3,_,_=pickle.load(open(d+'prep.pkl','rb'));R3=[r for r in R3 if r.get('capa')];assert all(r['at']==-1 for r in R3);b_=np.load(d+'bC.npy');assert len(b_)==sum(len(r['p']) for r in R3)
+    FUERA={'p3','p4','p5'} # descartadas: la familia eligió mesa y sillas plegables (p1 abiertas, p2 guardadas)
+    b_=np.concatenate([q for r,q in zip(R3,np.split(b_,np.cumsum([len(r['p']) for r in R3])[:-1])) if r['capa'] not in FUERA] or [b_[:0]]);R3=[r for r in R3 if r['capa'] not in FUERA]
     us={r['mat'] for r in R3};META.update({k:x for k,x in M3.items() if k in us and k not in META});AS.update({k:x for k,x in A3.items() if k in us and k not in AS});RC+=R3;bC.append(b_);OC.update(pickle.load(open(d+'ocupa.pkl','rb')))
 def rellena(R_,b): # mezcla la luz con sus vecinos de la misma cara y da la de al lado a lo que quedó encajado en el muro
     from scipy.spatial import cKDTree
@@ -166,7 +168,7 @@ for w in('I','P'):
             x[Y-2:Y+h_+2,X-e]=x[Y-2:Y+h_+2,X];x[Y-2:Y+h_+2,X+w_-1+e]=x[Y-2:Y+h_+2,X+w_-1]
     print(w,'cover',m.mean(),'clip',(x[m]>MX[w]).mean());Image.fromarray(enc(x,MX[w],WP if w=='P' else WB)[::-1]).save(S+f'luz-{w}.jpg',quality=90,subsampling=0)
 MN=3.
-for v in range(1,6): # luz de noche del patio, una por idea
+for v in range(1,11): # luz de noche del patio, una por idea
     if not os.path.exists(f'../web4_{v}/bN.npy'):continue
     b=np.load(f'../web4_{v}/bN.npy');m=b[...,3]>.5;x=dil(b[...,:3].astype('f'),m,6);import pyoidn as o
     dv=o.Device();dv.commit();f=o.Filter(dv,'RTLightmap');x=np.ascontiguousarray(x,'f');y=np.zeros_like(x);f.set_image('color',x,o.OIDN_FORMAT_FLOAT3,x.shape[1],x.shape[0]);f.set_image('output',y,o.OIDN_FORMAT_FLOAT3,x.shape[1],x.shape[0]);f.commit();f.execute()

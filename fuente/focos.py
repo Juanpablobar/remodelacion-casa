@@ -1,7 +1,7 @@
 import bpy,json,math,numpy as np
 from mathutils import Vector
 S={}
-for v in range(1,6):
+for v in range(1,11):
     bpy.ops.wm.open_mainfile(filepath=f'/root/w/web4_{v}/all.blend');P=[]
     for o in bpy.data.objects:
         if o.type!='LIGHT':continue

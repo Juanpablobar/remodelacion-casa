@@ -133,6 +133,51 @@ def l5(): # fuente de pared iluminada
     box(.03,y0+.01,.148,.30,y1-.01,.152,WATER);box(.285,y0+.03,.10,.297,y1-.03,.112,e,.001)
     for k,(x,y) in enumerate(((.10,y0+.08),(.16,yc),(.09,y1-.09),(.22,y0+.13))):o=lathe([(0,-.02),(.03,-.012),(.038,0),(.028,.014),(0,.02)],mat('piedra','#B9B2A6',.8),(x,y,.0+.004*k),n=14)
     light('AREA',(.10,yc,.875),7,'#FFD2A0',.05,(0,12,0),sy=.26);light('POINT',(.17,yc,.26),3.5,'#FFD2A0',.05)
+# ---- segunda ronda de luz del patio
+def l6(): # lámparas tejidas sobre la mesa, con brazo a la pared
+    W_=texmat('tejido','Wicker005',.35,tint='#C79F6B',gray=.2,bright=1.1,bs=.8,bd=.004,rough=.7);e=emis('foco6','#FFD09A',7)
+    for y in(2.66,3.42):
+        cyl((.030,y,1.40),(.030,y,2.16),.011,BLACK);tube([(.030,y,2.10),(.12,y,2.19),(.30,y,2.215),(.47,y,2.20)],.010,BLACK);cyl((.47,y,2.20),(.47,y,1.93),.003,BLACK,n=8)
+        for z in(1.44,1.70):box(0,y-.03,z-.02,.03,y+.03,z+.02,BLACK,.002)
+        lathe([(.035,.215),(.075,.20),(.13,.15),(.165,.08),(.175,0)],W_,(.47,y,1.72),n=56,solid=.005);tube([(.47+.175*math.cos(a),y+.175*math.sin(a),1.72) for a in[k*math.pi/12 for k in range(24)]],.006,W_,True)
+        lathe([(0,-.045),(.028,-.03),(.036,0),(.026,.03),(0,.045)],e,(.47,y,1.80),n=18);light('SPOT',(.47,y,1.76),24,'#FFCF98',.05,(0,0,0),spot=150);light('POINT',(.47,y,1.72),5,'#FFCF98',.05)
+def l7(): # esferas luminosas
+    e=emis('esfera','#FFDCB0',2.2)
+    for x,y,z,r in((.34,4.86,-.15,.20),(.70,5.12,-.15,.12),(2.98,3.30,-.15,.15),(3.42,.52,.255,.13),(3.36,1.62,.255,.10),(3.45,2.80,.255,.15),(3.35,4.00,.255,.11)):
+        lathe([(r*math.sin(math.pi*k/22),r-r*math.cos(math.pi*k/22)) for k in range(23)],e,(x,y,z+.012),n=40);lathe([(0,0),(r*.42,0),(r*.42,.014),(0,.014)],POTB,(x,y,z),n=28);light('POINT',(x,y,z+r),60*r,'#FFD7A4',r*.9)
+def l8(): # cortina de lucecitas en la pared de las plantas
+    e=emis('mini8','#FFCB85',8);rr=random.Random(4)
+    for a,b_ in((.30,2.95),):
+        cyl((W-.022,a,1.70),(W-.022,b_,1.70),.004,BLACK,n=8);n=20
+        for i in range(n+1):
+            y=a+(b_-a)*i/n;L_=1.30*(.78+.22*math.sin(i*1.9));tube([(W-.020,y+.006*math.sin(k*2+i),1.70-L_*k/6) for k in range(7)],.0013,BRASS)
+            for k in range(1,11):
+                z=1.70-L_*(k+rr.uniform(-.2,.2))/10.4;lathe([(0,-.011),(.0065,0),(0,.010)],e,(W-.026,y+rr.uniform(-.006,.006),z),n=6)
+    for i in range(8):
+        for z in(1.45,.95):light('POINT',(W-.05,.45+.335*i,z),1.3,'#FFC67E',.05)
+def l9(): # antorchas LED de llama
+    e=emis('llama','#FF9A3C',6)
+    for x,y,z,h in((3.24,.42,.255,.95),(3.24,1.14,.255,.80),(3.24,1.86,.255,.95),(3.24,2.70,.255,.80),(3.20,3.80,.255,.85),(.10,4.72,-.15,1.30),(.10,1.56,-.15,1.30)):
+        cyl((x,y,z),(x,y,z+h),.011,BLACK,n=12);t=z+h
+        lathe([(.012,0),(.040,.025),(.046,.05),(.046,.056),(0,.056)],BLACK,(x,y,t),n=24)
+        for k in range(8):a=k*math.pi/4;tube([(x+.044*math.cos(a),y+.044*math.sin(a),t+.05),(x+.056*math.cos(a),y+.056*math.sin(a),t+.12),(x+.040*math.cos(a),y+.040*math.sin(a),t+.20)],.0026,BLACK)
+        lathe([(0,.235),(.012,.228),(.046,.202),(.044,.196),(0,.20)],BLACK,(x,y,t),n=24);lathe([(0,.056),(.022,.060),(.030,.085),(.022,.120),(.010,.155),(0,.185)],e,(x,y,t),n=18)
+        light('POINT',(x,y,t+.12),6.5,'#FFA04A',.04)
+def l10(): # estrellas de hojalata
+    e=emis('estrella','#FFC070',2.4);HO=mat('hojalata','#6b625a',.35,1)
+    def est(x,y,z,R):
+        f=(1+5**.5)/2;V=[Vector(p).normalized() for p in[(0,a,b*f) for a in(-1,1) for b in(-1,1)]+[(a,b*f,0) for a in(-1,1) for b in(-1,1)]+[(b*f,0,a) for a in(-1,1) for b in(-1,1)]]
+        F=[(i,j,k) for i in range(12) for j in range(i+1,12) for k in range(j+1,12) if all((V[p]-V[q]).length<1.06 for p,q in((i,j),(j,k),(i,k)))];c=Vector((x,y,z));v=[];t=[]
+        for i,j,k in F:
+            A,B_,C=[V[q]*R*.46 for q in(i,j,k)];P=(A+B_+C).normalized()*R
+            if (B_-A).cross(C-A).dot(P)<0:B_,C=C,B_
+            for a,b in((A,B_),(B_,C),(C,A)):
+                n_=len(v);g=(a+b+P)/3;v+=[tuple(c+g+(q-g)*.90) for q in(a,b,P)];t.append((n_,n_+1,n_+2))
+            for q in(A,B_,C):cyl(tuple(c+q),tuple(c+P),.0035,HO,n=6)
+        meshobj('estrella',v,t,e,False);light('POINT',(x,y,z),8.5*(R/.17),'#FFBE72',.08)
+    for x,y,z,R,t_ in((.62,5.12,1.98,.17,2.6),(1.28,5.16,2.16,.13,2.6),(2.42,4.62,2.16,.15,2.52)):cyl((x,y,z+R*.8),(x,y,t_),.003,BLACK,n=8);est(x,y,z,R)
+    for xw,y in((0,1.90),(W,2.30)):
+        s_=1 if xw==0 else -1;cyl((xw,y,1.62),(xw+s_*.26,y,1.70),.008,BLACK);cyl((xw,y,1.48),(xw+s_*.17,y,1.67),.006,BLACK);cyl((xw+s_*.25,y,1.70),(xw+s_*.25,y,1.55),.003,BLACK,n=8);est(xw+s_*.25,y,1.42,.15)
 def capa(n,f):
     a=set(bpy.data.objects);f()
     for o in set(bpy.data.objects)-a:

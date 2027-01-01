@@ -2,8 +2,8 @@
 // en los mapas luz-I.jpg / luz-P.jpg para muros y muebles grandes, y por vértice para lo demás.
 // Los colores se aplican aquí, por eso se puede cambiar de paleta al momento.
 import * as T from 'three';
-import { PALETAS, EDITABLES } from './paletas.js?v=11';
-import { crearJardin } from './jardin.js?v=11';
+import { PALETAS, EDITABLES } from './paletas.js?v=12';
+import { crearJardin } from './jardin.js?v=12';
 
 const $ = id => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -98,13 +98,15 @@ const color = new T.Color();
 
 // ideas intercambiables: la pared de la sala y el patio
 const IDEAS = { p: { vista: [2.25, 1.35, -38, -17], todas: [
-  ['p1', 'Mesa y sillas plegables', 'Mesa de pared de 1.36 × 0.60 m con 4 sillas que se cierran. Abierta, ocupa 1.3 m desde la pared, contando las sillas.'],
-  ['p2', 'Las mismas, guardadas', 'La mesa baja contra la pared y las sillas se cuelgan de ganchos. Ocupa unos 10 cm y deja el patio libre.'],
-  ['p3', 'Banca y mesitas redondas', 'Banca fija a la pared, dos mesas plegables de 60 cm y 2 sillas. Las mesas se mueven a donde haga falta.'],
-  ['p4', 'Barra con bancos', 'Barra de pared de 1.86 m y 38 cm de fondo, con 3 bancos. La que menos espacio pide en uso.'],
-  ['p5', 'Mesa grande de antes', 'Mesa fija de 1.90 m, banca y 3 sillas. Caben 7, pero ocupa 1.9 m de ancho todo el tiempo.']] },
+  ['p1', 'Abiertas', 'Su elección: mesa de pared de 1.36 × 0.60 m con 4 sillas. Abierta, ocupa 1.3 m desde la pared, contando las sillas.'],
+  ['p2', 'Guardadas', 'La mesa baja contra la pared y las sillas se cuelgan de ganchos. Ocupa unos 10 cm y deja el patio libre.']] },
 l: { vista: [1.6, .45, -6, -6], todas: [
-  ['l1', 'Guirnalda de focos', 'La de ahora: tres hilos de focos cruzados. Da ambiente, pero cuelga sobre todo el patio.', [1.6, .45, -6, 5]],
+  ['l6', 'Lámparas tejidas', 'Nueva. Dos lámparas tejidas con brazo a la pared, justo sobre la mesa. Alumbran bien para cenar; que el tejido sea sintético, para la lluvia.', [1.9, .75, -32, -2]],
+  ['l7', 'Esferas', 'Nueva. Siete esferas luminosas en el piso y entre las plantas. Sin instalación si son solares, y se mueven a donde quieran.', [1.5, 1.75, 15, -14]],
+  ['l8', 'Cortina de lucecitas', 'Nueva. Hilos de luces chiquitas en la pared de las plantas. Mucho ambiente, pero alumbra poco la mesa.', [1.0, 1.0, 74, -3]],
+  ['l9', 'Antorchas de llama LED', 'Nueva. Siete antorchas con luz que parece fuego, sin flama ni calor. Seguras con los perros.', [1.25, .6, 22, -5]],
+  ['l10', 'Estrellas de hojalata', 'Nueva. Cinco estrellas artesanales que cuelgan en la entrada y en las paredes. Hay que pedirlas selladas contra la lluvia.', [1.9, .55, -11, 3]],
+  ['l1', 'Guirnalda de focos', 'La que ya estaba: tres hilos de focos cruzados. Da ambiente, pero cuelga sobre todo el patio.', [1.6, .45, -6, 5]],
   ['l2', 'Luz escondida', 'Tiras LED bajo la jardinera, detrás de la madera, bajo el escalón y sobre la fachada. Nada colgando ni a la vista.'],
   ['l3', 'Faroles', 'Siete faroles negros: dos colgados en la pared y el resto en la jardinera y el piso. Con vela LED solar no llevan cable.'],
   ['l4', 'Arbotantes y luz en plantas', 'Cinco lámparas de pared que alumbran hacia arriba y abajo, y cinco luces chicas entre las plantas.', [1.3, .9, 62, -7]],
@@ -259,7 +261,7 @@ const vista = k => IDEAS[k].todas.find(t => t[0] === idea[k])[3] || IDEAS[k].vis
 let deNoche = false; const mapasNoche = {};
 async function verNoche(v = deNoche) { // de noche el patio se alumbra solo con la idea elegida
   deNoche = v; const b = $('i-noche'); b.setAttribute('aria-pressed', v); b.textContent = v ? 'Ver de día' : 'Ver de noche';
-  if (v) { const k = idea.l; try { mapasNoche[k] ||= await textura(`luz-N${k[1]}.jpg`, 1).then(t => { t.flipY = true; return t; }); } catch (e) { console.error(e); return; } if (!deNoche || idea.l !== k) return;
+  if (v) { const k = idea.l; try { mapasNoche[k] ||= await textura(`luz-N${k.slice(1)}.jpg`, 1).then(t => { t.flipY = true; return t; }); } catch (e) { console.error(e); return; } if (!deNoche || idea.l !== k) return;
     uMapaNoche.value = mapasNoche[k]; uMaxNoche.value = plano.max.N; uFocos.value.forEach((q, i) => { const f = plano.focos[k][i]; if (f) q.set(f[0], f[2], -f[1], f[3]); else q.set(0, 0, 0, 0); }); }
   uNoche.value = v ? 1 : 0; cielo = v ? cieloNoche : cieloDia; document.body.classList.toggle('noche', v); colaReflejos = [0, 3, 4]; sucio = true;
 }
