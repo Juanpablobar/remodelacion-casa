@@ -2,8 +2,8 @@
 // en los mapas luz-I.jpg / luz-P.jpg para muros y muebles grandes, y por vértice para lo demás.
 // Los colores se aplican aquí, por eso se puede cambiar de paleta al momento.
 import * as T from 'three';
-import { PALETAS, EDITABLES } from './paletas.js?v=12';
-import { crearJardin } from './jardin.js?v=12';
+import { PALETAS, EDITABLES } from './paletas.js?v=13';
+import { crearJardin } from './jardin.js?v=13';
 
 const $ = id => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -101,23 +101,14 @@ const IDEAS = { p: { vista: [2.25, 1.35, -38, -17], todas: [
   ['p1', 'Abiertas', 'Su elección: mesa de pared de 1.36 × 0.60 m con 4 sillas. Abierta, ocupa 1.3 m desde la pared, contando las sillas.'],
   ['p2', 'Guardadas', 'La mesa baja contra la pared y las sillas se cuelgan de ganchos. Ocupa unos 10 cm y deja el patio libre.']] },
 l: { vista: [1.6, .45, -6, -6], todas: [
-  ['l6', 'Lámparas tejidas', 'Nueva. Dos lámparas tejidas con brazo a la pared, justo sobre la mesa. Alumbran bien para cenar; que el tejido sea sintético, para la lluvia.', [1.9, .75, -32, -2]],
-  ['l7', 'Esferas', 'Nueva. Siete esferas luminosas en el piso y entre las plantas. Sin instalación si son solares, y se mueven a donde quieran.', [1.5, 1.75, 15, -14]],
-  ['l8', 'Cortina de lucecitas', 'Nueva. Hilos de luces chiquitas en la pared de las plantas. Mucho ambiente, pero alumbra poco la mesa.', [1.0, 1.0, 74, -3]],
-  ['l9', 'Antorchas de llama LED', 'Nueva. Siete antorchas con luz que parece fuego, sin flama ni calor. Seguras con los perros.', [1.25, .6, 22, -5]],
-  ['l10', 'Estrellas de hojalata', 'Nueva. Cinco estrellas artesanales que cuelgan en la entrada y en las paredes. Hay que pedirlas selladas contra la lluvia.', [1.9, .55, -11, 3]],
-  ['l1', 'Guirnalda de focos', 'La que ya estaba: tres hilos de focos cruzados. Da ambiente, pero cuelga sobre todo el patio.', [1.6, .45, -6, 5]],
-  ['l2', 'Luz escondida', 'Tiras LED bajo la jardinera, detrás de la madera, bajo el escalón y sobre la fachada. Nada colgando ni a la vista.'],
-  ['l3', 'Faroles', 'Siete faroles negros: dos colgados en la pared y el resto en la jardinera y el piso. Con vela LED solar no llevan cable.'],
-  ['l4', 'Arbotantes y luz en plantas', 'Cinco lámparas de pared que alumbran hacia arriba y abajo, y cinco luces chicas entre las plantas.', [1.3, .9, 62, -7]],
-  ['l5', 'Fuente de pared', 'Fuente angosta con agua que cae sobre loseta y luz bajo la orilla. Ocupa 35 cm de fondo y suena bonito.', [1.75, 3.3, -46, -17]]] },
+  ['l2', 'Luz escondida', 'Su elección: unos 10 m de tira LED bajo la jardinera, detrás de la madera, bajo el escalón y sobre la fachada. Nada cuelga ni estorba.']] },
 s: { vista: [2.5, 10.0, -90, -14], todas: [
   ['s1', 'Fotos de la familia', 'Cinco marcos para sus fotos. No ocupa piso ni junta polvo abajo. Los dibujos son de muestra.'],
   ['s2', 'Escritorio plegable', 'Cerrado sobresale 15 cm; abierto, 61. Sirve para tarea o computadora.'],
   ['s3', 'Zapatera y espejo', 'Zapatera colgada de 20 cm de fondo, espejo y ganchos para llaves, bolsas y correas.'],
   ['s4', 'Jardín de pared', 'Seis macetas en repisas de madera, con helecho y calatea, que no son tóxicas para perros. Hay que regarlas.'],
   ['', 'Nada', 'Solo las repisas de arriba, con la pared libre.']] } };
-const capas = []; let idea = { p: 'p1', l: 'l1', s: 's1', ...leer('casa-ideas') };
+const capas = []; let idea = { p: 'p1', l: 'l2', s: 's1', ...leer('casa-ideas') };
 for (const k in IDEAS) if (!IDEAS[k].todas.some(t => t[0] === idea[k])) idea[k] = IDEAS[k].todas[0][0];
 const APOYOS = { p1: [[.97, 2.72, .62, .6], [.97, 3.36, .62, .6], [.36, 2.04, .6, .6], [.36, 4.05, .6, .6], [.36, 3.04, .9, 1.7]], p3: [[.86, 2.32, .8, .8], [.86, 3.4, .8, .8], [1.42, 2.3, .62, .6], [1.42, 3.42, .62, .6], [.28, 2.85, .8, 3]], p4: [[.66, 2.5, .62, .62], [.66, 3.13, .62, .62], [.66, 3.76, .62, .62]], p5: [[1, 2.85, 1.5, 2.5], [1.66, 2.25, .62, .6], [1.66, 2.85, .62, .6], [1.66, 3.45, .62, .6], [.28, 2.85, .8, 3]], s2: [[.9, 10.02, .6, .6]] };
 const SOMBRAS = [[2.58, 2.44, -.15, .78, .66], [2.60, 12.0, 0, .74, .66], [1.03, .64, -.15, .66, .62], [2.74, 7.77, 0, .46, .30], [2.69, 8.03, 0, .46, .30]];

@@ -32,8 +32,9 @@ nC=0;RC=[];bC=[];OC={}
 for d in[f'../web{g}_{v}/' for g in(3,4) for v in range(1,11)]: # web3: muebles y pared; web4: luz del patio (CAPAS=l)
     if not os.path.exists(d+'bC.npy'):continue
     R3,M3,A3,_,_=pickle.load(open(d+'prep.pkl','rb'));R3=[r for r in R3 if r.get('capa')];assert all(r['at']==-1 for r in R3);b_=np.load(d+'bC.npy');assert len(b_)==sum(len(r['p']) for r in R3)
-    FUERA={'p3','p4','p5'} # descartadas: la familia eligió mesa y sillas plegables (p1 abiertas, p2 guardadas)
+    FUERA={'p3','p4','p5','l1','l3','l4','l5','l6','l7','l8','l9','l10'} # descartadas: la familia eligió mesa y sillas plegables (p1, p2) y luz escondida (l2)
     b_=np.concatenate([q for r,q in zip(R3,np.split(b_,np.cumsum([len(r['p']) for r in R3])[:-1])) if r['capa'] not in FUERA] or [b_[:0]]);R3=[r for r in R3 if r['capa'] not in FUERA]
+    if not R3:continue
     us={r['mat'] for r in R3};META.update({k:x for k,x in M3.items() if k in us and k not in META});AS.update({k:x for k,x in A3.items() if k in us and k not in AS});RC+=R3;bC.append(b_);OC.update(pickle.load(open(d+'ocupa.pkl','rb')))
 def rellena(R_,b): # mezcla la luz con sus vecinos de la misma cara y da la de al lado a lo que quedó encajado en el muro
     from scipy.spatial import cKDTree
@@ -168,7 +169,7 @@ for w in('I','P'):
             x[Y-2:Y+h_+2,X-e]=x[Y-2:Y+h_+2,X];x[Y-2:Y+h_+2,X+w_-1+e]=x[Y-2:Y+h_+2,X+w_-1]
     print(w,'cover',m.mean(),'clip',(x[m]>MX[w]).mean());Image.fromarray(enc(x,MX[w],WP if w=='P' else WB)[::-1]).save(S+f'luz-{w}.jpg',quality=90,subsampling=0)
 MN=3.
-for v in range(1,11): # luz de noche del patio, una por idea
+for v in(2,): # luz de noche del patio, una por idea
     if not os.path.exists(f'../web4_{v}/bN.npy'):continue
     b=np.load(f'../web4_{v}/bN.npy');m=b[...,3]>.5;x=dil(b[...,:3].astype('f'),m,6);import pyoidn as o
     dv=o.Device();dv.commit();f=o.Filter(dv,'RTLightmap');x=np.ascontiguousarray(x,'f');y=np.zeros_like(x);f.set_image('color',x,o.OIDN_FORMAT_FLOAT3,x.shape[1],x.shape[0]);f.set_image('output',y,o.OIDN_FORMAT_FLOAT3,x.shape[1],x.shape[0]);f.commit();f.execute()
@@ -230,6 +231,6 @@ def ancho(o):
             if dx*dx+dy*dy<=10:D|=np.roll(np.roll(o,dy,0),dx,1)
     return D
 pies={k:[[int(i) for i in np.nonzero((ancho(v)&w).ravel())[0]],[int(i) for i in np.nonzero((v&~o).ravel())[0]]] for k,v in OC.items()}
-json.dump(dict(cell=.05,grid=g,caps=caps,max=dict(MX,N=MN),capas=pies,focos=json.load(open('focos.json'))),open(S+'plano.json','w'),separators=(',',':'))
+json.dump(dict(cell=.05,grid=g,caps=caps,max=dict(MX,N=MN),capas=pies,focos={k:v for k,v in json.load(open('focos.json')).items() if k=='l2'}),open(S+'plano.json','w'),separators=(',',':'))
 ns={};i=src.index('BASEC=');exec(src[i:src.index('if PAL:',i)],ns);json.dump(ns['PALS'],open('pals.json','w'));print(BASEC);print(ns['PALS'])
 os.system('du -sh site site/t; ls -la site')
