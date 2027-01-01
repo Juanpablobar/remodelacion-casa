@@ -2,8 +2,8 @@
 // en los mapas luz-I.jpg / luz-P.jpg para muros y muebles grandes, y por vértice para lo demás.
 // Los colores se aplican aquí, por eso se puede cambiar de paleta al momento.
 import * as T from 'three';
-import { PALETAS, EDITABLES } from './paletas.js?v=10';
-import { crearJardin } from './jardin.js?v=10';
+import { PALETAS, EDITABLES } from './paletas.js?v=11';
+import { crearJardin } from './jardin.js?v=11';
 
 const $ = id => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -222,7 +222,7 @@ function reflejo(i) {
 let paletaA = 0, paletaB = 1, lado = 'A', comparando = false, corte = .5;
 const propia = leer('casa-paleta');
 const lista = [...PALETAS, { id: 'tuya', nombre: 'Tu paleta', idea: 'Colores elegidos por ti', c: Array.isArray(propia) && propia.length === 20 ? propia : [...PALETAS[0].c] }];
-const TUYA = lista.length - 1;
+const TUYA = lista.length - 1; const DECIDIDA = lista.findIndex(p => p.id === 'azul');
 const claro = h => { color.set(h); return .2126 * color.r + .7152 * color.g + .0722 * color.b; };
 function pintarInterfaz() {
   const act = comparando && lado === 'B' ? paletaB : paletaA, p = lista[act], s = document.documentElement.style;
@@ -242,7 +242,7 @@ function elegir(i, centrar = true) {
   if (centrar) $('paletas').children[i].scrollIntoView({ inline: 'center', block: 'nearest', behavior: quieto ? 'auto' : 'smooth' });
 }
 const muestra = c => [muros(c)[0], c[4], c[12], c[8], c[2], c[5]].map(h => `<i style="background:${/^#[0-9a-f]{6}$/i.test(h) ? h : '#ccc'}"></i>`).join('');
-$('paletas').innerHTML = lista.map((p, i) => `<button data-i="${i}"><span>${muestra(p.c)}</span>${p.nombre}</button>`).join('');
+$('paletas').innerHTML = lista.map((p, i) => `<button data-i="${i}"${i === DECIDIDA ? ' class="decidida"' : ''}><span>${muestra(p.c)}</span>${p.nombre}${i === DECIDIDA ? ' <em>Elegida</em>' : ''}</button>`).join('');
 $('paletas').onclick = e => { const b = e.target.closest('button'); if (b) elegir(+b.dataset.i); };
 const paredes = () => { $('b-paredes').textContent = conColor ? 'Paredes: de color' : 'Paredes: claras'; $('b-paredes').setAttribute('aria-pressed', conColor); };
 $('b-paredes').onclick = () => {
@@ -473,7 +473,8 @@ function cuadro(t) {
 // ---------- arranque
 try {
   plano = await cargar(); GY = plano.grid.length; GX = plano.grid[0].length; G = Uint8Array.from(plano.grid.join(''), Number); verIdeas();
-  medir(); pmrem = new T.PMREMGenerator(R); const g = leer('casa-elegida'); paletaA = Math.max(0, g === 10 ? TUYA : Number.isInteger(g) ? (lista[g] ? g : 0) : lista.findIndex(p => p.id === g)); // antes se guardaba el número if (paletaA === 1) paletaB = 0;
+  medir(); pmrem = new T.PMREMGenerator(R); const g = leer('casa-elegida'); paletaA = g === 10 ? TUYA : Number.isInteger(g) ? (lista[g] ? g : DECIDIDA) : lista.findIndex(p => p.id === g); // antes se guardaba el número
+  if (paletaA < 0 || leer('casa-decidida') !== lista[DECIDIDA].id) { paletaA = DECIDIDA; guardar('casa-decidida', lista[DECIDIDA].id); guardar('casa-elegida', lista[DECIDIDA].id); } // la que eligió la familia, una sola vez; después se respeta lo que cada quien pruebe
   const h = window.claude?.hot, inicio = d => { if (d?.yo) { Object.assign(yo, d.yo); if (lista[d.p]) paletaA = d.p; } };
   if (h?.ready) await h.ready(inicio); h?.snapshot?.(() => ({ yo: { ...yo }, p: paletaA }));
   if (!libre(yo.x, yo.y)) ir(1);
