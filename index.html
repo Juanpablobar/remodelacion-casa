@@ -23,6 +23,7 @@
 <header id="arriba">
   <p id="lugar" aria-live="polite"></p>
   <nav>
+    <button id="b-plantas" aria-pressed="false" disabled>Plantas</button>
     <button id="b-maqueta" aria-pressed="false">Maqueta</button>
     <button id="b-comparar" aria-pressed="false">Comparar</button>
     <button id="b-ayuda" aria-expanded="false" aria-label="Ayuda">?</button>
@@ -43,6 +44,7 @@
   <p class="tel"><b>Caminar:</b> palanca de la izquierda, o toca el piso.</p>
   <p><b>Mirar:</b> arrastra la imagen.</p>
   <p><b>Ir a otro espacio:</b> botones de abajo<span class="pc"> o toca el plano</span>.</p>
+  <p><b>Plantas:</b> elige un lugar del patio y prueba plantas y flores. También puedes tocar una planta para cambiarla. El aviso para perros se basa en la lista de la ASPCA y otras fuentes; confírmalo con tu veterinario.</p>
   <p><b>Maqueta:</b> la casa vista desde arriba. Arrastra para girarla y toca un piso para entrar.</p>
   <p><b>Comparar:</b> dos paletas a la vez, con una línea que se arrastra.</p>
   <p>Las medidas están estimadas a partir de las fotos.</p>
@@ -54,6 +56,15 @@
   <div id="campos"></div>
   <p><button type="button" id="b-copiar">Copiar colores</button> <button type="button" class="cerrar">Listo</button></p>
 </form>
+
+<section id="jardin" hidden aria-label="Plantas del patio">
+  <header><h2>Plantas del patio</h2><button type="button" id="j-listo">Listo</button></header>
+  <div id="j-lugares" class="fila" role="group" aria-label="Lugar"></div>
+  <div id="j-plantas" class="fila" role="group" aria-label="Planta"></div>
+  <p id="j-info" aria-live="polite"></p>
+  <div id="j-colores" class="fila" role="group" aria-label="Color de la flor"></div>
+  <div class="mezclas"><button type="button" id="j-repetir">Repetir en todas</button><span>Mezclas</span><div id="j-mezclas" class="fila" role="group" aria-label="Mezclas de plantas"></div></div>
+</section>
 
 <footer id="abajo">
   <p id="idea" aria-live="polite"></p>

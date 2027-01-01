@@ -96,8 +96,8 @@ def dil(x,m,n=6):
             mm=np.roll(m,d,(0,1));ac+=np.roll(x,d,(0,1))*mm[...,None];c+=mm
         nw=(~m)&(c>0);x[nw]=ac[nw]/c[nw][...,None];m|=nw
     return x
-WB=np.array([.94,1,1.08])
-def enc(x,mx):return (np.clip(x*WB/mx,0,1)**.5*255+.5).astype('uint8')
+WB=np.array([.94,1,1.08]);WP=np.array([1.03,1,.90])  # interior más neutro; patio menos azul en la sombra
+def enc(x,mx,wb=WB):return (np.clip(x*wb/mx,0,1)**.5*255+.5).astype('uint8')
 for w in('I','P'):
     if not os.path.exists(f'b{w}.npy'):continue
     b=np.load(f'b{w}.npy');m=b[...,3]>.5
@@ -126,7 +126,7 @@ for w in('I','P'):
             x[Y-e,X:X+w_]=x[Y,X:X+w_];x[Y+h_-1+e,X:X+w_]=x[Y+h_-1,X:X+w_]
         for e in(1,2):
             x[Y-2:Y+h_+2,X-e]=x[Y-2:Y+h_+2,X];x[Y-2:Y+h_+2,X+w_-1+e]=x[Y-2:Y+h_+2,X+w_-1]
-    print(w,'cover',m.mean(),'clip',(x[m]>MX[w]).mean());Image.fromarray(enc(x,MX[w])[::-1]).save(S+f'luz-{w}.jpg',quality=90,subsampling=0)
+    print(w,'cover',m.mean(),'clip',(x[m]>MX[w]).mean());Image.fromarray(enc(x,MX[w],WP if w=='P' else WB)[::-1]).save(S+f'luz-{w}.jpg',quality=90,subsampling=0)
 bV=np.load('bV.npy');bV=np.nan_to_num(bV);print('V zero frac',(bV.max(1)<1e-4).mean(),bV.mean())
 # glb
 J=dict(asset=dict(version='2.0',generator='casa'),extensionsUsed=['KHR_mesh_quantization'],extensionsRequired=['KHR_mesh_quantization'],scene=0,scenes=[dict(nodes=[0])],nodes=[dict(name='casa',rotation=[-math.sqrt(.5),0,0,math.sqrt(.5)],children=[])],meshes=[],materials=[],accessors=[],bufferViews=[]);B=bytearray();mid={}
@@ -160,7 +160,7 @@ for r in R:
         rp=np.array(MATS[mn].get('rep',[1,1]));u=r['u']/rp;ul=np.floor(u.min(0));us=float((u-ul).max()) or 1;at['TEXCOORD_0']=add(np.round((u-ul)/us*65535).astype('<u2'),5123,'VEC2',True);ex['uv']=[us,*[float(x)%1 for x in ul]]
     if r['at']>=0:at['TEXCOORD_1']=add(np.round(r['l']*65535).astype('<u2'),5123,'VEC2',True)
     if irr is not None:
-        c=np.full((n,4),255,'u1');c[:,:3]=enc(irr,MX['V']);at['COLOR_0']=add(c,5121,'VEC4',True)
+        c=np.full((n,4),255,'u1');c[:,:3]=enc(irr,MX['V'],WP if r['room'] in(3,5) else WB);at['COLOR_0']=add(c,5121,'VEC4',True)
     t=r['t'].ravel();ix=add(t.astype('<u2') if n<65536 else t.astype('<u4'),5123 if n<65536 else 5125,'SCALAR',tgt=34963)
     J['meshes'].append(dict(primitives=[dict(attributes=at,indices=ix,material=mid[mn])],extras=ex));J['nodes'].append(dict(mesh=len(J['meshes'])-1,translation=[float(x) for x in lo],scale=[sc]*3));J['nodes'][0]['children'].append(len(J['nodes'])-1)
 J['buffers']=[dict(byteLength=len(B))]

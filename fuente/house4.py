@@ -105,6 +105,7 @@ for j in range(4):
     x1=3.06-.24*j;z=(11+j)*R;box(x1-.24,9.5,z-.03,x1+.02,10.25,z,TREAD,.004)
 def sof(x):return 1.70+(3.06-x)*.77
 extr([(3.06,sof(3.06)),(2.1,sof(2.1)),(2.1,14*R-.03),(2.34,14*R-.03)]+[p for j in(2,1,0) for p in((3.06-.24*(j+1),(11+j)*R-.03),(3.06-.24*j,(11+j)*R-.03))],'y',9.5,10.25,SW)
+extr([(2.1,2.6),(2.1,sof(2.1)),(3.06,sof(3.06)),(3.06,10*R-.2),(3.5046,10*R-.2),(3.5046,9*R-.2),(W,9*R-.2),(W,2.6)],'y',9.462,9.4995,WHITE)
 # stairwell above
 for a in((2.0,9.4,2.9,W+t,9.5,5),(2.0,11.04,2.9,W+t,11.18,5),(1.96,9.4,2.9,2.1,11.18,5),(W,9.4,2.9,W+t,11.18,5),(1.96,9.4,5,W+t,11.2,5.1)):wallbox(*a,WHITE)
 light('AREA',(2.9,10.3,4.9),45,'#FFE6C8',.8)
@@ -168,7 +169,7 @@ def macrame(x,y,zc,ztop,r=.12,h=.17,m=None,kind='pach',s=.5,rz=0):
     cyl((x,y,zc+h+.48),(x,y,ztop),.004,RP);lathe([(0,-.03),(.03,-.03),(.03,0)],BRASS,(x,y,ztop));lathe([(0,0),(.012,0),(.02,-.05),(.022,-.13),(0,-.13)],RP,(x,y,zc-.01))
     if kind=='pach':pach(x,y,zc+h-.05,s,'c',rz)
     elif kind=='fern':asset('nature/fern_02',(x,y,zc+h-.02),rz,s,['fern_02_b'],center=True)
-    else:cala(x,y,zc+h-.03,s,'_b',rz)
+    elif kind:cala(x,y,zc+h-.03,s,'_b',rz)
 def shelf(ax,p,u0,u1,z,d,m=None,th=.03):
     m=m or OAK
     if ax=='x+':box(p,u0,z,p+d,u1,z+th,m,.003)
@@ -269,17 +270,18 @@ if on('sala','sala2','perros','cocina','cocina2','refri','patio'):
     asset('food-and-kitchen/wooden_bowl_02',(1.93,8.0,.38),0,1.1)
     # TV wall: slats + console
     box(.0,6.98,.0,.012,9.02,H1 if 0 else 2.55,WAL)if 0 else None
-    y=7.0
-    while y<8.42:
+    y=6.80
+    while y<8.63:
         box(.012,y,.02,.036,y+.028,2.53,OAKV,.003);y+=.045
-    box(0,6.98,0,.012,8.44,2.55,mat('felt','#24211e',.95))
-    box(.037,7.0,.44,.40,8.44,.70,WHITE if 0 else SAGEC,.006);box(.037,6.99,.70,.42,8.45,.725,OAK,.004)
+    box(0,6.78,0,.012,8.66,2.55,mat('felt','#24211e',.95))
+    box(.037,6.90,.44,.40,8.54,.70,SAGEC,.006);box(.037,6.89,.70,.42,8.55,.725,OAK,.004)
     for k in range(3):
-        a=7.0+.48*k;box(.40,a+.004,.447,.418,a+.476,.695,SAGEC,.003);box(.414,a+.16,.685,.424,a+.32,.697,BRASS,.002)
-    box(.08,7.05,.432,.10,8.40,.44,LED);light('AREA',(.12,7.72,.425),2.2,'#FFC98C',.03,(0,0,0),sy=1.3)
-    box(.045,7.1,1.06,.085,8.34,1.76,BLACK,.004);box(.0851,7.11,1.07,.0855,8.33,1.75,SCREEN)
-    light('AREA',(.06,7.72,1.03),2.2,'#FFC98C',1.2,(0,25,0),sy=.02)
-    asset('decor-and-art/ceramic_vase_04',(.22,8.30,.725),20,.7);asset('nature-5/potted_plant_04',(.22,7.12,.725),0,.95);asset('office-and-stationery/book_encyclopedia_set_01',(.24,8.02,.725),90,.62,['book01','book02','book03','book04','book05'])
+        a=6.90+.5467*k;box(.40,a+.004,.447,.418,a+.543,.695,SAGEC,.003);box(.414,a+.19,.685,.424,a+.35,.697,BRASS,.002)
+    box(.08,6.95,.432,.10,8.50,.44,LED);light('AREA',(.12,7.72,.425),2.2,'#FFC98C',.03,(0,0,0),sy=1.3)
+    box(.045,6.834,.93,.085,8.606,1.93,BLACK,.004);box(.0851,6.842,.938,.0855,8.598,1.922,SCREEN)
+    box(.13,7.25,.725,.22,8.19,.785,BLK,.008) # barra de sonido
+    light('AREA',(.06,7.72,.91),2.2,'#FFC98C',1.6,(0,25,0),sy=.02)
+    asset('nature-5/potted_plant_04',(.25,7.03,.725),0,.8);asset('food-and-kitchen/wooden_bowl_02',(.24,8.38,.725),0,.9)
     # plant corner by TV
     # wall bay: floating shelves, hung folding chairs for guests
     for z in(1.62,1.96):
@@ -379,18 +381,18 @@ if on('cocina','cocina2','refri','sala','cuarto','perros'):
     for i in range(4):lathe([(.022,.0),(.038,.03),(.04,.075),(.037,.075),(.034,.03),(0,.012)],CERAM if i%2 else POTT,(3.66,13.83+.1*i,1.523))
     for i in range(6):lathe([(0,i*.012),(.05,i*.012),(.095,.02+i*.012),(.05,.005+i*.012)],CERAM,(3.65,13.88,1.873))
     asset('decor-and-art/ceramic_vase_01',(3.66,14.07,1.873),0,.62)
-    # fridge
-    box(3.1,11.21,.03,W-.02,12.10,1.80,STEEL,.01);xf=3.075
+    # refrigerador suelto: 3-4 cm a los lados, 10 arriba, sale de frente sin desmontar nada
+    FA,FB=11.235,12.075;FM=(FA+FB)/2;box(3.1,FA,.03,W-.05,FB,1.80,STEEL,.01);xf=3.075
     ST2=mat('steel2','#85878B',.3,1)
-    box(xf-.03,11.215,.62,3.1,11.652,1.795,ST2,.012);box(xf-.03,11.658,.62,3.1,12.095,1.795,ST2,.012);box(xf-.03,11.215,.05,3.1,12.095,.61,ST2,.012)
-    for y in(11.625,11.685):cyl((xf-.07,y,.80),(xf-.07,y,1.5),.010,STEEL);[cyl((xf-.07,y,z),(xf-.03,y,z),.008,STEEL,n=8) for z in(.84,1.46)]
-    cyl((xf-.07,11.35,.54),(xf-.07,11.96,.54),.010,STEEL);[cyl((xf-.07,y,.54),(xf-.03,y,.54),.008,STEEL,n=8) for y in(11.4,11.91)]
-    wallbox(3.08,11.19,1.83,W,12.11,H2,OAKV);box(3.06,11.195,1.835,3.08,11.65,H2-.005,OAKV,.002);box(3.06,11.655,1.835,3.08,12.105,H2-.005,OAKV,.002);box(3.08,12.10,0,W,12.12,H2,OAKV,.002)
-    # tall pantry against partition
-    wallbox(2.12,11.18,.20,2.53,11.52,2.2,SAGEC);box(2.2,11.40,.192,2.48,11.42,.20,LED)
-    for z0,z1 in((.205,.95),(.955,2.195)):
-        box(2.122,11.52,z0,2.528,11.54,z1,SAGEC,.003);zz=z1-.25 if z0<.5 else z0+.08;cyl((2.48,11.565,zz),(2.48,11.565,zz+.17),.005,BRASS,n=10)
-    wallbox(2.53,11.18,1.86,3.04,11.52,2.2,SAGEC);box(2.533,11.52,1.862,3.038,11.54,2.195,SAGEC,.003);cyl((2.70,11.565,1.90),(2.87,11.565,1.90),.005,BRASS,n=10)
+    box(xf-.03,FA+.004,.62,3.1,FM-.003,1.795,ST2,.012);box(xf-.03,FM+.003,.62,3.1,FB-.004,1.795,ST2,.012);box(xf-.03,FA+.004,.05,3.1,FB-.004,.61,ST2,.012)
+    for y in(FM-.03,FM+.03):cyl((xf-.07,y,.80),(xf-.07,y,1.5),.010,STEEL);[cyl((xf-.07,y,z),(xf-.03,y,z),.008,STEEL,n=8) for z in(.84,1.46)]
+    cyl((xf-.07,FM-.30,.54),(xf-.07,FM+.30,.54),.010,STEEL);[cyl((xf-.07,y,.54),(xf-.03,y,.54),.008,STEEL,n=8) for y in(FM-.26,FM+.26)]
+    for y in(FA+.08,FB-.08):
+        for x in(3.16,3.68):cyl((x,y-.015,.022),(x,y+.015,.022),.022,BLK,n=14)
+    wallbox(3.08,11.19,1.90,W,12.11,H2,OAKV);box(3.06,11.195,1.905,3.08,11.65,H2-.005,OAKV,.002);box(3.06,11.655,1.905,3.08,12.105,H2-.005,OAKV,.002)
+    # gabinetes altos sobre el paso: el refrigerador pasa por debajo
+    wallbox(2.12,11.18,1.90,3.04,11.52,2.3,SAGEC)
+    for a,b_ in((2.122,2.578),(2.582,3.038)):box(a,11.52,1.902,b_,11.54,2.297,SAGEC,.003);cyl(((a+b_)/2-.08,11.565,1.94),((a+b_)/2+.08,11.565,1.94),.005,BRASS,n=10)
     # dining
     TX0,TX1,TY0,TY1=.50,1.26,12.05,14.172
     box(TX0,TY0,.715,TX1,TY1,.745,OAK if 1 else WAL,.008)
@@ -551,22 +553,15 @@ if on('patio'):
         wallbox(3.18,y0+.08,G,W,y1-.08,.26,SOIL)
     planter(.25,3.0);planter(3.65,4.18)
     for a in((3.04,.25,.33,3.24,3.0,.365),):box(*a,QUARTZ,.006)
-    for i,(y,s) in enumerate(((.55,.95),(1.15,.75),(1.75,1.0),(2.35,.8),(2.8,.9))):asset('nature/fern_02',(3.5,y,.25),i*77,s*.75,['fern_02_b' if i%2 else 'fern_02_c'],center=True)
-    for i,y in enumerate((.8,1.5,2.1,2.65)):cala(3.5,y,.25,1.25+.1*(i%2),'_a' if i%2 else '_b',i*60)
-    asset('nature/anthurium_botany_01',(3.48,3.92,.26),0,1.0,['01_a'],center=True)
-    pach(3.52,1.95,.25,1.25,'d',20);pach(3.5,.75,.25,1.0,'d',200)
     # comedor de exterior: aluminio y madera sintética, todo lavable con manguera
     TK=texmat('teak','cherry_veneer',1.,tint='#D9A878',gray=.15,bright=1.0,rough=.55,bs=.15,rot=(0,0,math.pi/2))
     for i in range(6):box(.62+.125*i,1.9,G+.71,.735+.125*i,3.8,G+.735,TK,.004)
     for y in(2.1,3.6):
         for x in(.68,1.30):cyl((x,y,G),(x,y,G+.70),.018,BLACK)
         box(.66,y-.015,G+.68,1.32,y+.015,G+.71,BLACK)
-    # banca volada de lamas (escurre) con cojines impermeables lisos
+    # banca volada de lamas (escurre) sin cojines: se moja y se seca
     for i in range(4):box(.03+.123*i,1.6,G+.37,.135+.123*i,4.1,G+.40,TK,.004)
     for y in(1.8,2.85,3.9):box(.0,y-.02,G+.12,.02,y+.02,G+.37,BLACK,.002);cyl((.02,y,G+.15),(.40,y,G+.36),.013,BLACK);box(.02,y-.015,G+.355,.50,y+.015,G+.37,BLACK)
-    VS=mat('lona1','#93A07F',.55);VC=mat('lona2','#F1E6D3',.55);VT=mat('lona3','#B9795F',.55)
-    for k in range(3):place(soft(.46,.81,.07,(VS,VC,VS)[k],.022,.006,.0015,40+k),(.275,2.02+.83*k,G+.435))
-    for y,m,k in((1.95,VT,51),(3.78,VT,54)):place(pillow(.40,.13,m,k),(.13,y,G+.66),(0,74,0))
     # zócalo de loseta: la orina y el lodo se enjuagan, no llegan a la pintura
     ZX=tiles('btpx','#A7AF95','#98A186','#D6D3C4',.15,.15,gap=.004,rough=.2,axes='yz',noise_col=.5,bs=.6,org=(0,.15));ZY=tiles('btpy','#A7AF95','#98A186','#D6D3C4',.15,.15,gap=.004,rough=.2,axes='xz',noise_col=.5,bs=.6,org=(0,.15))
     zh=G+.45
@@ -586,37 +581,49 @@ if on('patio'):
     cyl((W-.0,3.16,.92),(W-.10,3.16,.92),.03,BLACK)
     for i in range(5):tube([(W-.03-.017*i,3.16+(.125+.004*(i%2))*math.cos(a),.86+(.155+.004*(i%2))*math.sin(a)) for a in[j*math.pi/6 for j in range(12)]],.009,mat('manguera','#4F6B4C',.45),True)
     tube([(W-.07,3.34,.46),(W-.08,3.33,.40),(W-.07,3.26,.55),(W-.06,3.20,.71)],.009,MATS['manguera'])
-    # techo de policarbonato con caída hacia el frente y canalón
-    rz_=lambda y:2.32+(y-1.40)*.09
-    for x in(.05,1.93):
-        box(x-.03,1.42,G,x+.03,1.48,2.28,BLACK,.003);tube([(x,1.45,2.28),(x,3.2,rz_(3.2)-.03),(x,4.88,rz_(4.88)-.03)],.022,BLACK)
-    box(.02,1.42,2.25,1.96,1.48,2.31,BLACK,.003);box(.02,4.84,2.56,1.96,4.88,2.63,BLACK,.003)
-    for y in(2.55,3.7):box(.03,y-.018,rz_(y)-.045,1.95,y+.018,rz_(y)-.012,BLACK,.002)
-    for i in range(4):
-        x0=.0+.495*i;meshobj('roofp',[(x0+.008,1.36,rz_(1.36)),(x0+.487,1.36,rz_(1.36)),(x0+.487,4.88,rz_(4.88)),(x0+.008,4.88,rz_(4.88))],[(0,1,2,3)],GLASS)
-    for i in range(5):x0=.495*i;tube([(x0,1.36,rz_(1.36)+.006),(x0,3.1,rz_(3.1)+.006),(x0,4.88,rz_(4.88)+.006)],.010,STEEL)
-    extr([(1.28,2.22),(1.37,2.22),(1.37,2.31),(1.36,2.31),(1.36,2.23),(1.29,2.23),(1.29,2.31),(1.28,2.31)],'x',-.0,1.98,BLACK);cyl((1.955,1.325,2.22),(1.955,1.40,2.08),.02,BLACK);cyl((1.955,1.40,2.08),(1.985,1.45,G+.02),.02,BLACK)
-    # lámpara de metal bajo el techo
-    cyl((.98,2.85,2.42),(.98,2.85,1.72),.004,BLK);lathe([(.03,.16),(.07,.14),(.15,.05),(.17,0),(.165,0),(.145,.045),(.065,.13),(.03,.15)],BLACK,(.98,2.85,1.58));lathe([(0,-.03),(.03,-.02),(.035,.01),(.02,.05),(0,.05)],emis('bulb2','#FFD29A',16),(.98,2.85,1.62));light('POINT',(.98,2.85,1.56),9,'#FFC78C',.04)
-    lathe([(0,0),(.055,0),(.07,.09),(.062,.09),(.055,.07),(0,.07)],POTT,(.98,2.85,G+.735));asset('nature-5/potted_plant_04',(.98,2.85,G+.735+.0),30,.0001) if 0 else None;asset('nature/fern_02',(.98,2.85,G+.80),40,.34,['02_a'],center=True)
+    lathe([(0,0),(.055,0),(.07,.09),(.062,.09),(.055,.07),(0,.07)],POTT,(.98,2.85,G+.735));asset('nature/fern_02',(.98,2.85,G+.80),40,.34,['02_a'],center=True)
+    # asador de obra: base forrada de loseta, puertas de acero y tapa que lo protege de la lluvia
+    A0,A1=.10,1.38;wallbox(0,A0,G-.01,.60,A1,G+.72,TW);wallbox(.60,A0-.014,G-.01,.614,A1+.014,G+.84,ZX);wallbox(.014,A0-.014,G-.01,.60,A0,G+.84,ZY);wallbox(.014,A1,G-.01,.60,A1+.014,G+.84,ZY)
+    g0,g1=.38,1.10
+    wallbox(0,A0,G+.72,.60,g0,G+.84,TW);wallbox(0,g1,G+.72,.60,A1,G+.84,TW)
+    for a in((0,A0-.03,.64,g0),(0,g1,.64,A1+.03),(0,g0,.07,g1),(.57,g0,.64,g1)):wallbox(a[0],a[1],G+.84,a[2],a[3],G+.88,QUARTZ)
+    for a,b_ in((.22,.72),(.76,1.26)):
+        box(.614,a,G+.10,.628,b_,G+.66,STEEL,.004);yy=b_-.05 if a<.5 else a+.05;cyl((.655,yy,G+.30),(.655,yy,G+.50),.007,BLK,n=10);[cyl((.655,yy,z),(.628,yy,z),.006,BLK,n=8) for z in(G+.33,G+.47)]
+    for a in((.07,g0,.078,g1),(.562,g0,.57,g1),(.07,g0,.57,g0+.008),(.07,g1-.008,.57,g1)):box(a[0],a[1],G+.722,a[2],a[3],G+.895,STEEL)
+    box(.078,g0+.008,G+.722,.562,g1-.008,G+.73,BLK)
+    CB=mat('carbon','#2a2624',1);BR_=emis('brasa','#FF6A2A',3);rr_=random.Random(8)
+    for i in range(70):
+        o=lathe([(0,-.018),(.022,-.010),(.026,.006),(.014,.02),(0,.022)],BR_ if i%6==0 else CB,(rr_.uniform(.11,.53),rr_.uniform(g0+.05,g1-.05),G+.75+rr_.uniform(0,.03)),n=6);o.rotation_euler=(rr_.uniform(0,3),rr_.uniform(0,3),0)
+    for i in range(27):y=g0+.03+.0254*i;cyl((.08,y,G+.872),(.56,y,G+.872),.0032,STEEL,n=6)
+    for x in(.16,.32,.48):cyl((x,g0+.01,G+.866),(x,g1-.01,G+.866),.004,STEEL,n=6)
+    th=math.radians(48);c_,s_=math.cos(th),math.sin(th);pv=(.075,G+.90)
+    def tp(u,z):return(pv[0]+u*c_-z*s_+.055,pv[1]+u*s_+z*c_)
+    arc=[(.25-.25*math.cos(b),.25*math.sin(b)**.8) for b in[math.pi*i/16 for i in range(17)]];inn=[(.25-.238*math.cos(b),.238*math.sin(b)**.8) for b in[math.pi*i/16 for i in range(17)]]
+    LM_=STEEL
+    extr([tp(*p) for p in arc]+[tp(*p) for p in inn[::-1]],'y',g0+.01,g1-.01,LM_)
+    for y0 in(g0+.01,g1-.016):extr([tp(*p) for p in arc],'y',y0,y0+.006,LM_)
+    h0=tp(.43,.25);cyl((h0[0],g0+.14,h0[1]),(h0[0],g1-.14,h0[1]),.011,BLK,n=12)
+    for y in(g0+.18,g1-.18):h1=tp(.39,.19);cyl((h1[0],y,h1[1]),(h0[0],y,h0[1]),.007,BLK,n=8)
+    cyl((.0,.16,1.42),(.03,.16,1.42),.006,BLK);cyl((.0,.34,1.42),(.03,.34,1.42),.006,BLK);cyl((.03,.13,1.42),(.03,.37,1.42),.006,BLK)
+    for i,y in enumerate((.17,.25,.33)):cyl((.034,y,1.42),(.034,y,1.10),.005,STEEL,n=8);cyl((.034,y,1.42),(.034,y,1.28),.010,OAKV,n=10);box(.030,y-(.03 if i==0 else .012),1.0,.036,y+(.03 if i==0 else .012),1.10,STEEL,.002)
     for y,a_ in((2.25,88),(2.85,93),(3.45,90)):asset('furniture/outdoor_table_chair_set_01',(1.66,y,G),a_,1.0,['chair_01'],center=True)
     # oak battens on left wall
     for i in range(7):box(.0,2.1,.35+.17*i,.025,4.2,.44+.17*i,OAK,.003)
     for y in(2.2,3.15,4.1):box(-.0,y-.02,.3,.02,y+.02,1.5,BLACK)
     for i,(y,z) in enumerate(((2.4,1.12),(2.9,1.12),(3.4,1.12),(3.9,1.12))):
-        lathe([(0,0),(.07,0),(.095,.15),(.085,.15),(.08,.13),(0,.13)],POTT if i%2 else POTW,(.13,y,z));asset('nature/fern_02' if i%2 else 'nature/calathea_orbifolia_01',(.13,y,z+.11),i*50,.55 if i%2 else .8,['02_a'] if i%2 else ['_b'],center=True)
+        lathe([(0,0),(.07,0),(.095,.15),(.085,.15),(.08,.13),(0,.13)],POTT if i%2 else POTW,(.13,y,z));lathe([(0,.128),(.08,.128)],SOIL,(.13,y,z))
     # entry pots
-    macrame(.24,5.12,1.18,2.6,.13,.19,POTT,'fern',.42,30);macrame(1.76,5.14,1.42,2.6,.12,.17,POTW,'cala',.7,80)
+    macrame(.24,5.12,1.18,2.6,.13,.19,POTT,None);macrame(1.76,5.14,1.42,2.6,.12,.17,POTW,None)
     box(1.88,5.06,-.009,2.72,5.44,.004,mat('hule','#2f302f',.8),.004)
     for i in range(20):box(1.90+.0405*i,5.08,.003,1.925+.0405*i,5.42,.010,MATS['hule'])
     # wall sconce black near door + string lights
     for x in(1.75,):lathe([(0,0),(.05,0),(.05,.2),(0,.2)],BLACK,(x,5.44,1.62));light('SPOT',(x,5.42,1.6),14,'#FFC68A',.03,spot=100)
     lathe([(0,-.05),(.11,-.05),(.11,0)],SHADE,(2.4,4.9,2.52));light('POINT',(2.4,4.9,2.35),10,'#FFC68A',.08)
     BLB=emis('sb','#FFC47E',9)
-    for (x0,y0,z0_),(x1,y1,z1_) in(((1.96,1.45,2.28),(W-.05,.3,2.35)),((1.96,1.50,2.28),(W-.05,2.5,2.40)),((1.98,4.13,2.50),(W-.05,2.5,2.40))):
+    for (x0,y0,z0_),(x1,y1,z1_) in(((0.02,.3,2.35),(3.3,4.18,2.45)),((W-.05,.3,2.35),(.3,4.88,2.5)),((.02,2.3,2.4),(3.78,2.5,2.4))):
         pts=[(x0+(x1-x0)*s,y0+(y1-y0)*s,z0_+(z1_-z0_)*s-.38*4*s*(1-s)*.55) for s in[i/12 for i in range(13)]];tube(pts,.004,BLK)
         for p in pts[1:-1]:lathe([(0,-.075),(.018,-.065),(.026,-.045),(.02,-.02),(.01,0)],BLB,p,n=14)
-    for x,y in((W-.05,.3),(W-.05,2.5)):cyl((x,y,1.7),(x,y,2.42),.012,BLACK)
+    for x,y in((0.02,.3),(W-.05,.3),(.02,2.3),(3.78,2.5)):cyl((x,y,1.7),(x,y,2.42),.012,BLACK)
 if ROOM!='patio':
     wallbox(-30,-30,-.4,40,50,-.3,mat('grd','#8d8a80',.9));wallbox(-.3,-.2,-.2,W+.3,-.12,1.75,BLK)
     for i in range(6):wallbox(-9+4*i,-13,-.3,-5.05+4*i,-9,5.2,CREAM);wallbox(-7.0+4*i,-9.2,-.3,-5.05+4*i,-8.9,5.4,mat('nb','#B5694A',.9));wallbox(-8.6+4*i,-8.99,2.9,-7.6+4*i,-8.95,4.2,mat('wd','#2a3138',.2))

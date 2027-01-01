@@ -3,6 +3,7 @@
 // Los colores se aplican aquí, por eso se puede cambiar de paleta al momento.
 import * as T from 'three';
 import { PALETAS, EDITABLES } from './paletas.js';
+import { crearJardin } from './jardin.js';
 
 const $ = id => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -32,7 +33,7 @@ let cielo; const fondo = new T.Color();
 }
 
 // ---------- carga
-const PESO = 14.5e6; let bajado = 0;
+const PESO = 13.5e6; let bajado = 0;
 async function bajar(u) {
   const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status);
   const l = r.body.getReader(), p = []; let n = 0;
@@ -57,11 +58,11 @@ function conLuz(m, mapa, maximo) {
   m.onBeforeCompile = s => {
     s.uniforms.uMax = { value: maximo }; if (mapa) s.uniforms.uMapaLuz = { value: mapa };
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      ${mapa ? 'attribute vec2 aLuz; varying vec2 vLuz;' : 'attribute vec3 aIrr; varying vec3 vIrr;'}`)
+      ${mapa ? 'attribute vec2 aLuz; centroid varying vec2 vLuz;' : 'attribute vec3 aIrr; varying vec3 vIrr;'}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       ${mapa ? 'vLuz = aLuz;' : 'vIrr = aIrr * aIrr;'}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform float uMax; ${mapa ? 'uniform sampler2D uMapaLuz; varying vec2 vLuz;' : 'varying vec3 vIrr;'}`)
+      uniform float uMax; ${mapa ? 'uniform sampler2D uMapaLuz; centroid varying vec2 vLuz;' : 'varying vec3 vIrr;'}`)
       .replace('#include <lights_fragment_maps>', `
       ${mapa ? 'vec3 luz = texture2D(uMapaLuz, vLuz).rgb; luz *= luz * uMax;' : 'vec3 luz = vIrr * uMax;'}
       luz = max(luz, vec3(.035,.033,.03));
@@ -72,6 +73,7 @@ function conLuz(m, mapa, maximo) {
   };
   m.customProgramCacheKey = () => mapa ? 'mapa' : 'vertice';
 }
+let raiz, jardin;
 const piezas = []; // {mat, k, papel, fijo, arte}
 const mallas = [], solidas = [], fuera = [], cuartosMat = [[], [], [], [], [], []];
 const color = new T.Color();
@@ -94,7 +96,7 @@ async function cargar() {
     const arr = new C(bin, base + v.byteOffset, v.byteLength / C.BYTES_PER_ELEMENT);
     return st === N[a.type] ? new T.BufferAttribute(arr, st, !!a.normalized) : new T.InterleavedBufferAttribute(new T.InterleavedBuffer(arr, st), N[a.type], 0, !!a.normalized);
   };
-  const raiz = new T.Group(); raiz.rotation.x = -Math.PI / 2; escena.add(raiz);
+  raiz = new T.Group(); raiz.rotation.x = -Math.PI / 2; escena.add(raiz);
   for (const n of J.nodes.slice(1)) {
     const me = J.meshes[n.mesh], p = me.primitives[0], M = J.materials[p.material], d = M.extras, x = me.extras, A = p.attributes, g = new T.BufferGeometry();
     g.setAttribute('position', attr(A.POSITION)); g.setAttribute('normal', attr(A.NORMAL)); g.setIndex(attr(p.indices));
@@ -206,7 +208,7 @@ const libre = (x, y) => { const i = Math.floor(x / .05), j = Math.floor(y / .05)
 const piso = y => y < 4.95 ? -.15 : y < 5.5 ? -.01 : y < 14.25 ? 0 : -.1;
 const yo = { x: 2.25, y: 6.3, a: -6, b: -7, h: 1.5 }; // a: giro en grados (0 = hacia el fondo), b: arriba/abajo
 const CUARTOS = [
-  ['Patio', 1.0, .4, 3, -4, 3], ['Sala', 2.3, 6.35, -8, -9, 0], ['TV y entrada', 1.62, 10.4, 180, -7, 0], ['Perros', 2.2, 8.65, 35, -40, 0],
+  ['Patio', 1.95, .55, 3, -7, 3], ['Asador', 1.75, 2.45, -142, -14, 3], ['Sala', 2.3, 6.35, -8, -9, 0], ['TV y entrada', 1.62, 10.4, 180, -7, 0], ['Perros', 2.2, 8.65, 35, -40, 0],
   ['Comedor', 2.75, 12.05, -58, -11, 1], ['Cocina', 1.98, 13.75, 132, -8, 1], ['Lavado', 2.75, 14.75, -42, -7, 2], ['Lavadero', 1.45, 15.0, 48, -9, 2], ['Baño', 3.4, 6.35, 181, -14, 4]];
 $('cuartos').innerHTML = CUARTOS.map((c, i) => `<button data-i="${i}">${c[0]}</button>`).join('');
 $('cuartos').onclick = e => { const b = e.target.closest('button'); if (b) ir(+b.dataset.i); };
@@ -215,9 +217,16 @@ function cercano(x, y, max = 60) {
   for (let j = j0 - max; j <= j0 + max; j++) for (let i = i0 - max; i <= i0 + max; i++) if (i >= 0 && j >= 0 && i < GX && j < GY && G[j * GX + i] === 2) { const q = (i - i0) ** 2 + (j - j0) ** 2; if (q < d) { d = q; m = [i, j]; } }
   return m;
 }
-let camino = null, vuelo = null, modo = 'caminar';
+let camino = null, vuelo = 0, modo = 'caminar';
+function mirar([x, y, a, b]) { // mueve la vista con suavidad
+  if (modo === 'maqueta') verMaqueta(false); camino = null; const c = cercano(x, y), d = { x: (c[0] + .5) * .05, y: (c[1] + .5) * .05, a, b }, o = { ...yo }, t0 = performance.now(), n = ++vuelo, lejos = quieto || Math.hypot(d.x - o.x, d.y - o.y) > 3.2;
+  if (lejos) { Object.assign(yo, d); sucio = true; return; }
+  const giro = ((d.a - o.a + 540) % 360 + 360) % 360 - 180;
+  const paso = t => { if (n !== vuelo) return; const u = Math.min(1, Math.max(0, (t - t0) / 520)), s = u * u * (3 - 2 * u); yo.x = o.x + (d.x - o.x) * s; yo.y = o.y + (d.y - o.y) * s; yo.a = o.a + giro * s; yo.b = o.b + (d.b - o.b) * s; sucio = true; if (u < 1) requestAnimationFrame(paso); };
+  requestAnimationFrame(paso);
+}
 function ir(i) {
-  if (modo === 'maqueta') verMaqueta(false);
+  vuelo++; if (modo === 'maqueta') verMaqueta(false);
   const [, x, y, a, b] = CUARTOS[i], c = cercano(x, y); camino = null;
   yo.x = (c[0] + .5) * .05; yo.y = (c[1] + .5) * .05; yo.a = a; yo.b = b; sucio = true; if (!quieto) { lienzo.animate([{ opacity: .15 }, { opacity: 1 }], 350); }
 }
@@ -234,7 +243,7 @@ function ruta(cx, cy) { // camino más corto evitando muebles
 const teclas = new Set(), pal = { x: 0, y: 0 };
 const MOV = { KeyW: 1, ArrowUp: 1, KeyS: 1, ArrowDown: 1, KeyA: 1, KeyD: 1, ArrowLeft: 1, ArrowRight: 1, KeyQ: 1, KeyE: 1 };
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { $('ayuda').hidden = $('editor').hidden = true; return; }
+  if (e.key === 'Escape') { $('ayuda').hidden = $('editor').hidden = true; if (jardin?.abierto()) jardin.cerrar(); return; }
   if (!MOV[e.code] || e.ctrlKey || e.metaKey || e.altKey || /INPUT/.test(e.target.tagName) || e.target.id === 'divisor') return;
   e.preventDefault(); teclas.add(e.code); camino = null; sucio = true;
 });
@@ -256,11 +265,11 @@ function verMaqueta(v) {
   R.clippingPlanes = v ? [new T.Plane(new T.Vector3(0, -1, 0), CORTE)] : []; tapas.visible = v; for (const o of fuera) o.visible = !v; sucio = true;
   if (v) { orb.a = innerWidth > innerHeight ? 68 : 0; orb.b = 56; orb.zoom = 1; }
 }
-$('b-maqueta').onclick = () => verMaqueta(modo !== 'maqueta');
+$('b-maqueta').onclick = () => { jardin?.cerrar(); verMaqueta(modo !== 'maqueta'); };
 
 // ---------- mirar y tocar
 let arrastre = null; const dedos = new Map(); let pellizco = 0;
-lienzo.addEventListener('pointerdown', e => { lienzo.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); arrastre = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), n: dedos.size }; lienzo.focus({ preventScroll: true }); });
+lienzo.addEventListener('pointerdown', e => { lienzo.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); vuelo++; arrastre = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), n: dedos.size }; lienzo.focus({ preventScroll: true }); });
 lienzo.addEventListener('pointermove', e => {
   if (!dedos.has(e.pointerId)) return; dedos.set(e.pointerId, [e.clientX, e.clientY]);
   if (dedos.size === 2 && modo === 'maqueta') { const [p, q] = [...dedos.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pellizco) orb.zoom = Math.min(3.5, Math.max(.6, orb.zoom * d / pellizco)); pellizco = d; arrastre.n = 2; sucio = true; return; }
@@ -277,8 +286,11 @@ lienzo.addEventListener('pointerup', soltar); lienzo.addEventListener('pointerca
 lienzo.addEventListener('wheel', e => { e.preventDefault(); if (modo === 'maqueta') { orb.zoom = Math.min(3.5, Math.max(.6, orb.zoom * Math.exp(-e.deltaY * .001))); } else { zoom = Math.min(1.8, Math.max(1, zoom * Math.exp(-e.deltaY * .0008))); } sucio = true; }, { passive: false });
 let zoom = 1; const rayo = new T.Raycaster();
 function tocar(px, py) {
-  rayo.setFromCamera(new T.Vector2(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2), cam);
-  const h = rayo.intersectObjects(solidas, false).find(q => modo !== 'maqueta' || q.point.y < CORTE); if (!h) return;
+  const apuntar = (x, y) => rayo.setFromCamera(new T.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam);
+  apuntar(px, py); const h = rayo.intersectObjects(solidas, false).find(q => modo !== 'maqueta' || q.point.y < CORTE);
+  if (jardin && modo !== 'maqueta' && yo.y < 5.5) for (const [u, v] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]]) { // con margen: entre hoja y hoja hay huecos
+    apuntar(px + u, py + v); const q = rayo.intersectObjects(jardin.mallas, false)[0]; if (q && (!h || q.distance < h.distance + .3) && q.distance < 6) { jardin.abrir(q.object.userData.lugar, false); return; } }
+  if (!h) return;
   const x = h.point.x, y = -h.point.z;
   if (modo === 'maqueta') { const c = cercano(x, y); if (!c) return; yo.x = (c[0] + .5) * .05; yo.y = (c[1] + .5) * .05; yo.a = yo.y > 9 ? 180 : 0; yo.b = -7; verMaqueta(false); }
   else ruta(x, y);
@@ -292,6 +304,7 @@ function tocar(px, py) {
 
 // ---------- comparar
 $('b-comparar').onclick = () => {
+  jardin?.cerrar();
   comparando = !comparando; document.body.classList.toggle('comparando', comparando); $('comparador').hidden = !comparando; $('b-comparar').setAttribute('aria-pressed', comparando); lado = comparando ? 'B' : 'A';
   if (comparando && paletaB === paletaA) paletaB = (paletaA + 1) % PALETAS.length; pintada = null; sucio = true; pintarInterfaz();
 };
@@ -299,7 +312,7 @@ $('n-izq').onclick = () => { lado = 'A'; pintarInterfaz(); }; $('n-der').onclick
 { const d = $('divisor'), pon = v => { corte = Math.min(.95, Math.max(.05, v)); d.style.left = corte * 100 + '%'; d.setAttribute('aria-valuenow', Math.round(corte * 100)); sucio = true; }; let on = false;
   d.addEventListener('pointerdown', e => { on = true; d.setPointerCapture(e.pointerId); }); d.addEventListener('pointermove', e => { if (on) pon(e.clientX / innerWidth); }); for (const t of ['pointerup', 'pointercancel']) d.addEventListener(t, () => { on = false; });
   d.addEventListener('keydown', e => { const k = { ArrowLeft: -.03, ArrowRight: .03 }[e.key]; if (k) { e.preventDefault(); pon(corte + k); } }); }
-$('b-ayuda').onclick = () => { const a = $('ayuda'); a.hidden = !a.hidden; $('b-ayuda').setAttribute('aria-expanded', !a.hidden); if (!a.hidden) $('editor').hidden = true; };
+$('b-ayuda').onclick = () => { jardin?.cerrar(); const a = $('ayuda'); a.hidden = !a.hidden; $('b-ayuda').setAttribute('aria-expanded', !a.hidden); if (!a.hidden) $('editor').hidden = true; };
 document.querySelectorAll('.cerrar').forEach(b => { b.onclick = () => { b.closest('.panel').hidden = true; $('b-ayuda').setAttribute('aria-expanded', false); }; });
 
 // ---------- plano chico
@@ -320,11 +333,12 @@ function medir() { ancho = innerWidth; alto = innerHeight; R.setPixelRatio(nitid
 addEventListener('resize', medir);
 function camara() {
   const as = ancho / alto, r = Math.PI / 180;
+  const tapa = document.body.classList.contains('jardin') ? $('jardin') : null, angosto = tapa && tapa.offsetWidth > ancho * .8;
   cam.fov = as > 1 ? Math.min(60, 2 * Math.atan(Math.tan(37 * r) / as) / r + 6) : 70; cam.zoom = modo === 'maqueta' ? 1 : zoom;
   if (modo === 'maqueta') {
     const a = orb.a * r, b = orb.b * r, d = (as > 1 ? 14.2 : 13 / Math.max(as, .42) * .62) / orb.zoom; cam.fov = 45; const cx = orb.x, cz = -orb.y;
     cam.position.set(cx + Math.sin(a) * Math.cos(b) * d, Math.sin(b) * d, cz - Math.cos(a) * Math.cos(b) * d * -1); cam.lookAt(cx, .6, cz); cam.setViewOffset(ancho, alto, 0, alto * .06, ancho, alto);
-  } else { cam.clearViewOffset(); const h = piso(yo.y) + yo.h; cam.position.set(yo.x, cam.userData.h = cam.userData.h === undefined ? h : cam.userData.h + (h - cam.userData.h) * .25, -yo.y); if (Math.abs(h - cam.userData.h) > .002) sucio = 2; cam.rotation.set(yo.b * r, -yo.a * r, 0); }
+  } else { if (tapa) cam.setViewOffset(ancho, alto, angosto ? 0 : 200, angosto ? tapa.offsetHeight * .42 : 0, ancho, alto); else cam.clearViewOffset(); const h = piso(yo.y) + yo.h; cam.position.set(yo.x, cam.userData.h = cam.userData.h === undefined ? h : cam.userData.h + (h - cam.userData.h) * .25, -yo.y); if (Math.abs(h - cam.userData.h) > .002) sucio = 2; cam.rotation.set(yo.b * r, -yo.a * r, 0); }
   cam.updateProjectionMatrix();
 }
 function fondear(i) { // en la maqueta el fondo es un tono oscuro de los gabinetes
@@ -358,6 +372,8 @@ try {
   if (!libre(yo.x, yo.y)) ir(1);
   pintar(lista[paletaA].c); for (let i = 0; i < 5; i++) reflejo(i);
   pintarInterfaz(); requestAnimationFrame(t => { antes = t; cuadro(t); $('carga').classList.add('fuera'); setTimeout(() => { $('carga').hidden = true; }, 700); });
+  crearJardin({ bajar, textura, conLuz, raiz, reflejos: cuartosMat[3], redibujar: () => { sucio = true; }, mirar, guardar, leer, alAbrir: () => { $('ayuda').hidden = $('editor').hidden = true; if (comparando) $('b-comparar').click(); } })
+    .then(j => { jardin = casa.jardin = j; colaReflejos.push(3); }).catch(e => { console.error(e); $('b-plantas').hidden = true; });
   window.casa = { yo, orb, ir, elegir, verMaqueta, lista, R, medir }; // para pruebas
 } catch (e) {
   console.error(e); $('barra').hidden = true;

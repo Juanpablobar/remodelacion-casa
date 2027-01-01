@@ -6,9 +6,9 @@ def perro(w):
         if img:t=m.node_tree.nodes.new('ShaderNodeTexImage');t.image=bpy.data.images.load(img);m.node_tree.links.new(t.outputs['Color'],b.inputs['Base Color'])
         else:c=[int(col[i:i+2],16)/255 for i in(1,3,5)];b.inputs['Base Color'].default_value=(*[x/12.92 if x<=.04045 else((x+.055)/1.055)**2.4 for x in c],1)
         return m
-    o=meshobj('perro',((D['v']-[0,0,.10])*1.16+[0,0,.10]).tolist(),D['f'].tolist(),mm('perro_'+w,.85,img=f'/root/w/tex/perro_{w}.png'),True)
+    o=meshobj('perro',((D['v']-[0,0,.10])*1.06+[0,0,.10]).tolist(),D['f'].tolist(),mm('perro_'+w,.85,img=f'/root/w/tex/perro_{w}.png'),True)
     u=o.data.uv_layers.new(name='UVMap');u.uv.foreach_set('vector',D['uv'].astype('f').ravel())
-    K=1.16;Z=np.array([0,0,.10])
+    K=1.06;Z=np.array([0,0,.10])
     def ball(c,r,R,m,n=20):
         vs=[];fs=[]
         for i in range(n+1):
@@ -20,4 +20,7 @@ def perro(w):
         return meshobj('perrobola',vs,fs if w>0 else [f[::-1] for f in fs],m,True)
     e=mm('perro_ojo_'+w,.08,str(D['eyeC']))
     for x in D['eyes']:ball(x[:3],(x[3],)*3,D['HR'],e)
+    b=mm('perro_brillo',.9,'#ffffff')
+    for x in D['eyes']: # brillo en los ojos
+        for d,k in(((-.34,.70,.58),.20),((.30,.90,-.22),.10)):d=np.array(d)/np.linalg.norm(d);ball(x[:3]+D['HR']@d*x[3]*.96,(x[3]*k,)*3,D['HR'],b,8)
     ball(D['nose'],D['ns'],D['HR'],mm('perro_nariz_'+w,.32,str(D['noseC'])),14)
