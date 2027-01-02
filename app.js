@@ -2,8 +2,8 @@
 // en los mapas luz-I.jpg / luz-P.jpg para muros y muebles grandes, y por vértice para lo demás.
 // Los colores se aplican aquí, por eso se puede cambiar de paleta al momento.
 import * as T from 'three';
-import { PALETAS, EDITABLES } from './paletas.js?v=15';
-import { crearJardin } from './jardin.js?v=15';
+import { PALETAS, EDITABLES } from './paletas.js?v=16';
+import { crearJardin } from './jardin.js?v=16';
 
 const $ = id => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -109,14 +109,15 @@ s: { vista: [2.0, 9.0, -61, -16], todas: [
   ['s2', 'Abierto', 'Escritorio plegable, abierto: 61 cm de fondo. Sirve para tarea o computadora. A un lado, el espejo largo.'],
   ['s5', 'Cerrado', 'Cerrado sobresale 17 cm y el banco queda debajo. A un lado, el espejo largo.']] },
 m: { vista: [1.35, 6.9, 22, -7], todas: [
-  ['m0', 'Todas claras', 'Como lo habían elegido: claras todas, con el acento de la escalera.'],
+  ['m0', 'Todas claras', 'Claras todas, con el acento de la escalera.'],
   ['m1', 'Sala: sillón', 'Color solo en la pared del sillón. Las demás quedan claras.', [1.0, 10.6, 148, -8]],
   ['m2', 'Comedor', 'Color solo en la pared de la banca. Separa el comedor sin poner nada en medio.', [2.1, 11.0, -33, -7]],
   ['m3', 'Pared larga', 'Un tono cálido en toda la pared de la pantalla, hasta el comedor. Alarga la casa.', [2.55, 7.1, -32, -6]],
-  ['m4', 'Dos colores', 'Un color en la pared del sillón y el tono cálido en el comedor.', [1.0, 6.5, 14, -6]],
+  ['m4', 'Dos colores', 'Su elección: un color en la pared del sillón y el tono cálido en el comedor. Las demás, claras.', [1.0, 6.5, 14, -6]],
   ['m5', 'Media pared', 'Color de 1.10 m para abajo y claro arriba. Con pintura lavable aguanta mejor a los perros y las sillas.', [2.55, 7.1, -32, -8]],
   ['m6', 'Todas de color', 'Todas las paredes con un tono suave de la paleta.']] } };
-const capas = []; let idea = { p: 'p1', l: 'l2', a: 'a1', s: 's2', m: leer('casa-paredes') === true ? 'm6' : 'm0', ...leer('casa-ideas') };
+const capas = []; let idea = { p: 'p1', l: 'l2', a: 'a1', s: 's2', m: 'm4', ...leer('casa-ideas') };
+if (leer('casa-mezcla') !== 'm4') { idea.m = 'm4'; guardar('casa-mezcla', 'm4'); guardar('casa-ideas', idea); } // la que eligieron, una sola vez; después se respeta lo que cada quien pruebe
 for (const k in IDEAS) if (!IDEAS[k].todas.some(t => t[0] === idea[k])) idea[k] = IDEAS[k].todas[0][0];
 const APOYOS = { p1: [[.97, 2.72, .62, .6], [.97, 3.36, .62, .6], [.36, 2.04, .6, .6], [.36, 4.05, .6, .6], [.36, 3.04, .9, 1.7]], p3: [[.86, 2.32, .8, .8], [.86, 3.4, .8, .8], [1.42, 2.3, .62, .6], [1.42, 3.42, .62, .6], [.28, 2.85, .8, 3]], p4: [[.66, 2.5, .62, .62], [.66, 3.13, .62, .62], [.66, 3.76, .62, .62]], p5: [[1, 2.85, 1.5, 2.5], [1.66, 2.25, .62, .6], [1.66, 2.85, .62, .6], [1.66, 3.45, .62, .6], [.28, 2.85, .8, 3]], s2: [[.9, 10.02, .6, .6]], s5: [[.2, 10.02, .46, .5]], a1: [[.42, .85, .85, 1.4]], a2: [[.29, .55, .85, 1.15]] };
 async function cargar() {
